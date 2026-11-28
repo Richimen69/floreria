@@ -51,3 +51,10 @@ body {
     50% { transform: scale(1.25); }
   }
 }
+
+@utility sin-barra {
+  scrollbar-width: none; /* Firefox */
+  &::-webkit-scrollbar {
+    display: none; /* Chrome, Edge, Safari */
+  }
+}

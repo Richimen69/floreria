@@ -29,6 +29,8 @@ const camposProducto = {
   videoUrl: productos.videoUrl,
   videoPosterUrl: productos.videoPosterUrl,
   videoEstado: productos.videoEstado,
+  eligeDiseno: productos.eligeDiseno,
+  nombresDisenos: productos.nombresDisenos,
 };
 
 // Un producto se muestra solo si está en al menos una categoría visible

@@ -3,12 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { carrito } from '@/lib/carrito'
 
-export function VolverAPedir({ items }: { items: { productoId: number | null; cantidad: number }[] }) {
+export function VolverAPedir({ items }: { items: { productoId: number | null; cantidad: number; diseno?: string | null }[] }) {
   const router = useRouter()
 
   function volver() {
     carrito.vaciar()
-    for (const i of items) if (i.productoId) carrito.agregar(i.productoId, i.cantidad)
+    for (const i of items) if (i.productoId) carrito.agregar(i.productoId, i.cantidad, i.diseno ?? null)
     router.push('/carrito')
   }
 

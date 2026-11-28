@@ -100,9 +100,9 @@ export function TarjetaProducto({
         <BotonAgregar
           productoId={producto.id}
           disponible={producto.sePuedePedir}
-          textoNoDisponible={
-            producto.sinExistencias ? "Sin existencias" : "No disponible"
-          }
+          textoNoDisponible={producto.sinExistencias ? 'Sin existencias' : 'No disponible'}
+          eligeDiseno={producto.eligeDiseno}
+          slug={producto.slug}
         />
       </div>
     </article>

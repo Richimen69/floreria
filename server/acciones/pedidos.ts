@@ -2,7 +2,7 @@
 
 import { and, count, eq, sql } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
-import { after } from 'next/server' // ← NUEVO
+import { after } from 'next/server'
 import { db } from '@/db'
 import { colonias, pedidoEventos, pedidoItems, pedidos, user, zonasEnvio } from '@/db/schema'
 import { instanteAcapulco, restarMinutos } from '@/lib/fechas'
@@ -13,10 +13,11 @@ import { cotizarCarrito } from '@/server/acciones/carrito'
 import { pedidoOcupaCupo } from '@/server/calendario'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
 import { ErrorExistencias, descontarExistencias } from '@/server/existencias'
-import { notificarPedidoCreado } from '@/server/notificaciones' // ← NUEVO
+import { notificarPedidoCreado } from '@/server/notificaciones'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
 import { legalesPublicadas } from '@/server/consultas/legales'
 import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
+import { guardarDireccionCliente } from '@/server/direcciones'
 
 export type ResultadoPedido =
   | { ok: true; token: string; urlPago?: string }
@@ -148,6 +149,8 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           productoId: l.productoId,
           nombre: l.nombre ?? 'Producto',
           imagen: l.imagen,
+          diseno: l.diseno,
+          disenoNombre: l.disenoNombre,
           cantidad: l.cantidad,
           precioUnitarioCentavos: l.precioUnitario,
           subtotalCentavos: l.subtotal,
@@ -158,7 +161,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
 
       await tx.insert(pedidoEventos).values({ pedidoId: pedido.id, tipo: 'creado', a: 'nuevo', usuarioId: sesion.user.id })
       await tx.update(user).set({ telefono: datos.compradorTelefono }).where(eq(user.id, sesion.user.id))
-
+      await guardarDireccionCliente(tx, sesion.user.id, datos)
       return { id: pedido.id, token: pedido.token, folio: pedido.folio, descontoExistencias }
 
     })

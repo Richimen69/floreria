@@ -92,6 +92,9 @@ export function MenuCuenta() {
             >
               Mis pedidos
             </Link>
+            <Link href="/cuenta/direcciones" className="block rounded-xl px-3 py-2 text-sm text-texto hover:bg-fondo">
+              Mis direcciones
+            </Link>
             <button
               type="button"
               role="menuitem"

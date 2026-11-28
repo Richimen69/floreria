@@ -12,7 +12,7 @@ export type DatosHoja = {
   zona: string | null
   tarjeta: { enBlanco: boolean; para: string | null; mensaje: string | null; firma: string | null; anonimo: boolean }
   notas: string | null
-  productos: { cantidad: number; nombre: string; imagen: string | null }[]
+  productos: { cantidad: number; nombre: string; diseno: string | null; imagen: string | null }[]
   qr: string | null
   floreria: { nombre: string; telefonos: string }
   impresoEn: string
@@ -159,7 +159,10 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
           <View key={i} style={[{ flexDirection: 'row', alignItems: 'center' }, i > 0 ? { borderTopWidth: 1, borderColor: '#ccc' } : {}]}>
             <Text style={[s.colCantidad, { fontSize: 14, fontFamily: 'Helvetica-Bold' }]}>{p.cantidad}</Text>
             <View style={s.colFoto}>{p.imagen && <Image src={p.imagen} style={s.foto} />}</View>
-            <Text style={[s.colDescripcion, { fontSize: 10 }]}>{p.nombre}</Text>
+            <View style={s.colDescripcion}>
+              <Text style={{ fontSize: 10 }}>{p.nombre}</Text>
+              {p.diseno && <Text style={{ fontSize: 10, fontFamily: 'Helvetica-Bold', marginTop: 2 }}>Diseño: {p.diseno}</Text>}
+            </View>
           </View>
         ))}
       </View>

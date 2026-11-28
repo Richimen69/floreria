@@ -61,7 +61,7 @@ export type PedidoCorreo = {
     bloque: string     // '09:00 a 12:00'
     destinatarioNombre: string | null
     direccion: string
-    productos: { nombre: string; cantidad: number }[]
+    productos: { nombre: string; cantidad: number; disenoNombre: string | null }[]
 }
 
 function resumenPedido(ped: PedidoCorreo) {
@@ -70,7 +70,7 @@ function resumenPedido(ped: PedidoCorreo) {
         ['Entrega', `${ped.fechaTexto}, ${ped.bloque}`],
         ['Para', ped.destinatarioNombre ?? ''],
         ['Dirección', ped.direccion],
-        ...ped.productos.map((x) => [`${x.cantidad} ×`, x.nombre] as [string, string]),
+        ...ped.productos.map((x) => [`${x.cantidad} ×`, x.disenoNombre ? `${x.nombre} (${x.disenoNombre})` : x.nombre] as [string, string]),
         ['Total', formatearPrecio(ped.totalCentavos)],
     ])
 }

@@ -138,6 +138,7 @@ async function Contenido({ params }: Props) {
                                         )}
                                     </span>
                                     <span className="flex-1 text-texto"><strong>{i.cantidad} ×</strong> {i.nombre}</span>
+                                    {i.disenoNombre && <p className="text-xs font-medium text-primario">Diseño: {i.disenoNombre}</p>}
                                     <span className="text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
                                 </li>
                             ))}

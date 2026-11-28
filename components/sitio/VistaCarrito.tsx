@@ -23,7 +23,6 @@ function Esqueleto() {
 export function VistaCarrito() {
   const montado = useMontado()
   const estado = useCarrito()
-  const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null)
   const [calculando, iniciar] = useTransition()
   const ultimaPeticion = useRef(0)
 
@@ -67,7 +66,7 @@ export function VistaCarrito() {
       <div className="space-y-6">
         <ul className="divide-y divide-borde rounded-tarjeta border border-borde bg-superficie">
           {c.lineas.map((l) => (
-            <li key={l.productoId} className="flex gap-4 p-4">
+            <li key={`${l.productoId}-${l.diseno ?? ''}`} className="flex gap-4 p-4">
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-primario-suave sm:h-24 sm:w-24">
                 {l.imagen && <Image src={l.imagen} alt="" fill sizes="96px" className="object-cover" />}
               </div>
@@ -81,6 +80,7 @@ export function VistaCarrito() {
                   )}
                   <span className="shrink-0 font-semibold text-texto">{formatearPrecio(l.subtotal)}</span>
                 </div>
+                {l.disenoNombre && <p className="text-xs text-texto-suave">Diseño: {l.disenoNombre}</p>}
                 <p className="text-sm text-texto-suave">
                   {formatearPrecio(l.precioUnitario)} c/u
                   {l.enOferta && <span className="ml-2 rounded-full bg-primario-suave px-2 py-0.5 text-xs font-semibold text-primario-oscuro">Oferta</span>}
@@ -91,13 +91,21 @@ export function VistaCarrito() {
                   <p className="text-xs font-medium text-acento">Requiere {l.diasAnticipacion} día(s) de anticipación</p>
                 )}
 
-                {l.problema && <p className="text-sm font-medium text-red-700">{l.problema}</p>}
+                {l.problema && (
+                  l.eligeDiseno && !l.diseno && l.slug ? (
+                    <Link href={`/producto/${l.slug}`} className="text-xs font-semibold text-red-700 underline">
+                      {l.problema} →
+                    </Link>
+                  ) : (
+                    <p className="text-xs font-semibold text-red-700">{l.problema}</p>
+                  )
+                )}
 
                 <div className="mt-auto flex items-center justify-between gap-3 pt-2">
                   <div className="flex items-center rounded-full border border-borde">
                     <button
                       type="button"
-                      onClick={() => carrito.cambiarCantidad(l.productoId, l.cantidad - 1)}
+                      onClick={() => carrito.cambiarCantidad(l.productoId, l.cantidad - 1, l.diseno)}
                       aria-label="Quitar uno"
                       className="h-9 w-9 rounded-full text-lg text-texto hover:bg-fondo cursor-pointer"
                     >
@@ -106,14 +114,14 @@ export function VistaCarrito() {
                     <span className="w-8 text-center text-sm font-medium text-texto">{l.cantidad}</span>
                     <button
                       type="button"
-                      onClick={() => carrito.cambiarCantidad(l.productoId, l.cantidad + 1)}
+                      onClick={() => carrito.cambiarCantidad(l.productoId, l.cantidad + 1, l.diseno)}
                       aria-label="Agregar uno"
                       className="h-9 w-9 rounded-full text-lg text-texto hover:bg-fondo cursor-pointer"
                     >
                       +
                     </button>
                   </div>
-                  <button type="button" onClick={() => carrito.quitar(l.productoId)} className="text-sm text-texto-suave hover:text-red-700 cursor-pointer">
+                  <button type="button" onClick={() => carrito.quitar(l.productoId, l.diseno)} className="text-sm text-texto-suave hover:text-red-700 cursor-pointer">
                     Quitar
                   </button>
                 </div>
@@ -134,7 +142,7 @@ export function VistaCarrito() {
                   <div className="flex flex-1 flex-col p-3">
                     <p className="text-sm leading-snug text-texto">{s.nombre}</p>
                     <p className="mt-auto pt-1 text-sm font-semibold text-primario">{formatearPrecio(s.precio)}</p>
-                    <BotonAgregar productoId={s.id} disponible />
+                    <BotonAgregar productoId={s.id} disponible eligeDiseno={s.eligeDiseno} slug={s.slug} />
                   </div>
                 </div>
               ))}

@@ -44,6 +44,22 @@ export const esquemaProducto = z
     imagenes: z
       .array(z.string().refine((v) => URL.canParse(v)))
       .max(8, "Máximo 8 imágenes"),
+    eligeDiseno: checkbox,
+    nombresDisenos: z
+      .string()
+      .optional()
+      .transform((v) => {
+        try {
+          const datos = JSON.parse(v || '{}') as Record<string, unknown>
+          return Object.fromEntries(
+            Object.entries(datos)
+              .filter(([, nombre]) => typeof nombre === 'string' && nombre.trim() !== '')
+              .map(([url, nombre]) => [url, String(nombre).trim().slice(0, 40)]),
+          ) as Record<string, string>
+        } catch {
+          return {}
+        }
+      }),
     diasAnticipacion: z.coerce
       .number()
       .int("Debe ser un número entero")
@@ -75,13 +91,20 @@ export const esquemaProducto = z
       message: "El vencimiento debe ser igual o posterior al inicio",
     },
   )
+  .superRefine((d, ctx) => {
+    if (d.eligeDiseno && d.imagenes.length < 2) {
+      ctx.addIssue({ code: 'custom', path: ['imagenes'], message: 'Para que el cliente elija diseño, sube al menos 2 fotos' })
+    }
+  })
   .transform(
-    ({ precio, precioOferta, categoriaIds, complementoIds, ...resto }) => ({
+    ({ precio, precioOferta, categoriaIds, complementoIds, nombresDisenos, ...resto }) => ({
       producto: {
         ...resto,
         slug: generarSlug(resto.slug || resto.nombre),
         precioCentavos: precio,
         precioOfertaCentavos: precioOferta,
+        nombresDisenos: Object.fromEntries(Object.entries(nombresDisenos).filter(([url]) => resto.imagenes.includes(url))),
+
       },
       categoriaIds: [...new Set(categoriaIds)],
       complementoIds: [...new Set(complementoIds)],

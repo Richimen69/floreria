@@ -9,6 +9,8 @@ import { obtenerAjustes } from "@/server/consultas/ajustes";
 import { TarjetaProducto } from "@/components/sitio/TarjetaProducto";
 import { fechaCorta } from "@/lib/fechas";
 import { BotonAgregar } from "@/components/sitio/BotonAgregar";
+import { ProveedorDiseno, SelectorDiseno } from '@/components/sitio/DisenoProducto'
+import { nombreDiseno } from '@/lib/disenos'
 import {
   obtenerProductoPorSlug,
   productosRecomendados,
@@ -66,93 +68,96 @@ async function Detalle({ params }: Props) {
           </>
         )}
       </nav>
+      <ProveedorDiseno>
+        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+          <GaleriaProducto
+            id={p.id}
+            imagenes={p.imagenes}
+            nombre={p.nombre}
+            eligeDiseno={p.eligeDiseno}
+            video={p.videoEstado === 'listo' && p.videoUrl ? { url: p.videoUrl, poster: p.videoPosterUrl } : null}
+          />
 
-      <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-        <GaleriaProducto
-          id={p.id}
-          imagenes={p.imagenes}
-          nombre={p.nombre}
-          video={p.videoEstado === 'listo' && p.videoUrl ? { url: p.videoUrl, poster: p.videoPosterUrl } : null}
-        />
-
-        <div className="flex flex-col gap-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-acento">
-              {p.categorias.map((c) => c.nombre).join(" · ")}
-            </p>
-            <h1 className="mt-1 font-titulos text-3xl font-semibold leading-tight text-texto sm:text-4xl">
-              {p.nombre}
-            </h1>
-          </div>
-
-          <div className="flex items-baseline gap-3">
-            <span className="text-2xl font-semibold text-primario">
-              {formatearPrecio(precio)}
-            </span>
-            {p.precioOfertaCentavos != null && (
-              <span className="text-base text-texto-suave line-through">
-                {formatearPrecio(p.precioCentavos)}
-              </span>
-            )}
-          </div>
-          {p.enOferta && p.ofertaHasta && (
-            <p className="text-sm text-acento">
-              Precio de oferta para entregas hasta el{" "}
-              {fechaCorta(p.ofertaHasta)}. Después aplica el precio normal.
-            </p>
-          )}
-
-          {!p.sePuedePedir && (
-            <p className="rounded-xl bg-primario-suave px-4 py-3 text-sm text-primario-oscuro">
-              {p.sinExistencias
-                ? "Por ahora no tenemos existencias de este producto. Escríbenos y te avisamos cuando vuelva."
-                : "Este arreglo no está disponible hoy. Escríbenos y te sugerimos una alternativa."}
-            </p>
-          )}
-
-          {p.diasAnticipacion > 0 && p.sePuedePedir && (
-            <p className="rounded-xl border border-borde px-4 py-3 text-sm text-texto-suave">
-              Este arreglo requiere{" "}
-              <strong className="text-texto">
-                {p.diasAnticipacion} día(s) de anticipación
-              </strong>{" "}
-              para su preparación.
-            </p>
-          )}
-
-          {p.descripcion && (
+          <div className="flex flex-col gap-5">
             <div>
-              <h2 className="mb-2 text-sm font-semibold text-texto">
-                Descripción
-              </h2>
-              <p className="whitespace-pre-line leading-relaxed text-texto-suave">
-                {p.descripcion}
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-acento">
+                {p.categorias.map((c) => c.nombre).join(" · ")}
               </p>
+              <h1 className="mt-1 font-titulos text-3xl font-semibold leading-tight text-texto sm:text-4xl">
+                {p.nombre}
+              </h1>
             </div>
-          )}
 
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-            <BotonAgregar
-              productoId={p.id}
-              disponible={p.sePuedePedir}
-              textoNoDisponible={
-                p.sinExistencias ? "Sin existencias" : "No disponible"
-              }
-              grande
-            />
-            {whatsapp && (
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 rounded-full border border-borde px-6 py-3 text-center text-sm font-semibold text-texto hover:border-primario hover:text-primario"
-              >
-                Preguntar por WhatsApp
-              </a>
+            <div className="flex items-baseline gap-3">
+              <span className="text-2xl font-semibold text-primario">
+                {formatearPrecio(precio)}
+              </span>
+              {p.precioOfertaCentavos != null && (
+                <span className="text-base text-texto-suave line-through">
+                  {formatearPrecio(p.precioCentavos)}
+                </span>
+              )}
+            </div>
+            {p.enOferta && p.ofertaHasta && (
+              <p className="text-sm text-acento">
+                Precio de oferta para entregas hasta el{" "}
+                {fechaCorta(p.ofertaHasta)}. Después aplica el precio normal.
+              </p>
             )}
+
+            {!p.sePuedePedir && (
+              <p className="rounded-xl bg-primario-suave px-4 py-3 text-sm text-primario-oscuro">
+                {p.sinExistencias
+                  ? "Por ahora no tenemos existencias de este producto. Escríbenos y te avisamos cuando vuelva."
+                  : "Este arreglo no está disponible hoy. Escríbenos y te sugerimos una alternativa."}
+              </p>
+            )}
+
+            {p.diasAnticipacion > 0 && p.sePuedePedir && (
+              <p className="rounded-xl border border-borde px-4 py-3 text-sm text-texto-suave">
+                Este arreglo requiere{" "}
+                <strong className="text-texto">
+                  {p.diasAnticipacion} día(s) de anticipación
+                </strong>{" "}
+                para su preparación.
+              </p>
+            )}
+
+            {p.descripcion && (
+              <div>
+                <h2 className="mb-2 text-sm font-semibold text-texto">
+                  Descripción
+                </h2>
+                <p className="whitespace-pre-line leading-relaxed text-texto-suave">
+                  {p.descripcion}
+                </p>
+              </div>
+            )}
+            {p.eligeDiseno && (
+              <SelectorDiseno disenos={p.imagenes.map((url) => ({ url, nombre: nombreDiseno(p, url) }))} />
+            )}
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+              <BotonAgregar
+                productoId={p.id}
+                disponible={p.sePuedePedir}
+                textoNoDisponible={p.sinExistencias ? 'Sin existencias' : 'No disponible'}
+                eligeDiseno={p.eligeDiseno}
+                grande
+              />
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 rounded-full border border-borde px-6 py-3 text-center text-sm font-semibold text-texto hover:border-primario hover:text-primario"
+                >
+                  Preguntar por WhatsApp
+                </a>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </ProveedorDiseno>
       {p.complementos.length > 0 && (
         <section className="mt-16">
           <h2 className="mb-5 font-titulos text-2xl font-semibold text-texto">

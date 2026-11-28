@@ -100,7 +100,7 @@ async function Detalle({ params, searchParams }: Props) {
                                 : 'No recibimos tu comprobante a tiempo, así que el pedido se canceló y el horario se liberó.'
                             : `No pudimos confirmar tu pago${p.motivoRechazo ? `: ${p.motivoRechazo}` : '.'} El pedido se canceló.`}
                     </p>
-                    <VolverAPedir items={p.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad }))} />
+                    <VolverAPedir items={p.items.map((i) => ({ productoId: i.productoId, cantidad: i.cantidad, diseno: i.diseno }))} />
                 </div>
             )}
 
@@ -141,7 +141,10 @@ async function Detalle({ params, searchParams }: Props) {
                 <ul className="space-y-2">
                     {p.items.map((i) => (
                         <li key={i.id} className="flex justify-between gap-3">
-                            <span className="text-texto">{i.cantidad} × {i.nombre}</span>
+                            <span className="text-texto">
+                                {i.cantidad} × {i.nombre}
+                                {i.disenoNombre && <span className="block text-xs text-texto-suave">Diseño: {i.disenoNombre}</span>}
+                            </span>
                             <span className="text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
                         </li>
                     ))}

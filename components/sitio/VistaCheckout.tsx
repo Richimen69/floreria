@@ -19,6 +19,7 @@ import type { ColoniaEncontrada } from '@/server/acciones/colonias-publico'
 import { AvisoAnticipacion } from '@/components/sitio/AvisoAnticipacion'
 import { CasillaLegales } from '@/components/sitio/CasillaLegales'
 import { SelectorUbicacion } from '@/components/sitio/SelectorUbicacion'
+import type { DireccionConColonia } from '@/server/consultas/direcciones'
 
 const claseCampo =
     'w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-base text-texto outline-none focus:border-primario focus:ring-4 focus:ring-primario/15 disabled:opacity-50 sm:text-sm'
@@ -56,6 +57,7 @@ type Props = {
     usuario: { nombre: string; email: string; telefono: string }
     pago: { transferencia: boolean; mercadoPago: boolean; banco: string | null; plazoMinutos: number }
     legales: { slug: string; titulo: string }[]
+    direcciones: DireccionConColonia[]
 }
 
 type Paso = 1 | 2 | 3
@@ -66,7 +68,7 @@ const TITULOS: Record<Paso, string> = {
     3: 'Finaliza tu pedido',
 }
 
-export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
+export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }: Props) {
     const router = useRouter()
     const montado = useMontado()
     const estado = useCarrito()
@@ -84,6 +86,11 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
     const [colonia, setColonia] = useState<ColoniaEncontrada | null>(null)
     const [tipoLugar, setTipoLugar] = useState<TipoLugar>('casa')
     const [relacion, setRelacion] = useState<string | null>(null)
+
+    // Direcciones guardadas
+    const [elegida, setElegida] = useState<DireccionConColonia | null>(null)
+    const [versionDireccion, setVersionDireccion] = useState(0) // cambia para "reiniciar" los campos con otra dirección
+    const [guardarDireccion, setGuardarDireccion] = useState(false)
 
     // Paso 2 (controlados para la vista previa)
     const [para, setPara] = useState('')
@@ -137,6 +144,17 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
         `Hola, quiero hacer un pedido para entregar en la colonia ${colonia?.nombre ?? ''}:\n` +
         c.lineas.map((l) => `• ${l.cantidad} × ${l.nombre}`).join('\n'),
     )
+
+    function usarDireccion(d: DireccionConColonia | null) {
+        setElegida(d)
+        setColonia(d ? d.colonia : null)
+        setTipoLugar(d ? (d.tipoLugar as TipoLugar) : 'casa')
+        setRelacion(d?.relacionLugar ?? null)
+        setGuardarDireccion(false)
+        setErrores({})
+        setVersionDireccion((v) => v + 1)
+    }
+    const k = (campo: string) => `${campo}-${versionDireccion}`
 
     function leerFormulario() {
         return Object.fromEntries(new FormData(formulario.current!)) as Record<string, string>
@@ -214,7 +232,7 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
             const campos = Object.keys(r.errores ?? {})
             const camposPaso1 = [
                 'destinatarioNombre', 'destinatarioTelefono', 'coloniaId', 'calle',
-                'nombreLugar', 'detalleLugar', 'relacionLugar', 'fecha',
+                'nombreLugar', 'detalleLugar', 'relacionLugar', 'fecha', 'aliasDireccion',
             ]
             const camposPaso2 = ['paraTarjeta', 'mensajeTarjeta', 'firmaTarjeta']
             if (campos.some((x) => camposPaso1.includes(x)) || r.volverAlCarrito) setPaso(1)
@@ -247,15 +265,53 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
 
                     {/* ───────── Paso 1: Entrega ───────── */}
                     <div className={paso === 1 ? 'space-y-5' : 'hidden'}>
+                        {direcciones.length > 0 && (
+                            <Bloque titulo="Enviar a una dirección guardada">
+                                <input type="hidden" name="direccionId" value={elegida?.id ?? ''} />
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {direcciones.map((d) => {
+                                        const marcada = elegida?.id === d.id
+                                        return (
+                                            <button
+                                                key={d.id}
+                                                type="button"
+                                                onClick={() => usarDireccion(marcada ? null : d)}
+                                                aria-pressed={marcada}
+                                                className={`rounded-xl border p-3 text-left text-sm transition-colors ${marcada ? 'border-primario bg-primario-suave' : 'border-borde hover:border-primario/50'
+                                                    }`}
+                                            >
+                                                <span className="block font-semibold text-texto">{d.alias || d.destinatarioNombre}</span>
+                                                <span className="block truncate text-texto-suave">{d.calle}, {d.colonia.nombre}</span>
+                                                {!d.colonia.conCobertura && <span className="block text-xs text-red-700">Sin cobertura por ahora</span>}
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+                                {elegida && (
+                                    <button type="button" onClick={() => usarDireccion(null)} className="text-sm font-medium text-primario hover:underline">
+                                        Usar otra dirección
+                                    </button>
+                                )}
+                            </Bloque>
+                        )}
                         <Bloque titulo="¿Quién recibe?" descripcion="Usaremos estos datos solo para la entrega.">
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <Campo id="destinatarioNombre" etiqueta="Nombre de quien recibe" placeholder="Nombre y apellido" error={err('destinatarioNombre')} />
                                 <Campo
+                                    key={k('destinatarioNombre')}
+                                    id="destinatarioNombre"
+                                    etiqueta="Nombre de quien recibe"
+                                    placeholder="Nombre y apellido"
+                                    defaultValue={elegida?.destinatarioNombre}
+                                    error={err('destinatarioNombre')}
+                                />
+                                <Campo
+                                    key={k('destinatarioTelefono')}
                                     id="destinatarioTelefono"
                                     etiqueta="Celular de quien recibe"
                                     type="tel"
                                     inputMode="tel"
                                     placeholder="10 dígitos"
+                                    defaultValue={elegida?.destinatarioTelefono}
                                     error={err('destinatarioTelefono')}
                                     ayuda="Para coordinar la entrega"
                                 />
@@ -265,11 +321,28 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
                         <Bloque titulo="Dirección de entrega">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="sm:col-span-2">
-                                    <Campo id="calle" etiqueta="Calle y número" placeholder="Ej. Av. Costera Miguel Alemán 123" autoComplete="street-address" error={err('calle')} />
+                                    <Campo
+                                        key={k('calle')}
+                                        id="calle"
+                                        etiqueta="Calle y número"
+                                        placeholder="Ej. Av. Costera Miguel Alemán 123"
+                                        autoComplete="street-address"
+                                        defaultValue={elegida?.calle}
+                                        error={err('calle')}
+                                    />
                                 </div>
                                 <SelectorColonia seleccionada={colonia} onSeleccionar={setColonia} error={err('coloniaId')} />
-                                <Campo id="referencias" etiqueta="Entre calles y referencias" placeholder="Frente a la farmacia, portón negro" ayuda="Ayuda al repartidor a encontrar el lugar" />
+                                <Campo
+                                    key={k('referencias')}
+                                    id="referencias"
+                                    etiqueta="Entre calles y referencias"
+                                    placeholder="Frente a la farmacia, portón negro"
+                                    defaultValue={elegida?.referencias ?? undefined}
+                                    ayuda="Ayuda al repartidor a encontrar el lugar"
+                                />
                                 <SelectorUbicacion
+                                    key={k('mapa')}
+                                    inicial={elegida?.latitud != null && elegida?.longitud != null ? { lat: elegida.latitud, lng: elegida.longitud } : null}
                                     error={err('entregaLatitud') ?? err('entregaLongitud')}
                                     centro={colonia?.latitud != null && colonia?.longitud != null ? { lat: colonia.latitud, lng: colonia.longitud } : null}
                                 />
@@ -296,12 +369,19 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
 
                             {lugar.nombre && (
                                 <div className="grid gap-4 rounded-xl bg-fondo p-4 sm:grid-cols-2">
-                                    <Campo key={`nombre-${tipoLugar}`} id="nombreLugar" etiqueta={lugar.nombre} error={err('nombreLugar')} />
+                                    <Campo
+                                        key={`nombre-${tipoLugar}-${versionDireccion}`}
+                                        id="nombreLugar"
+                                        etiqueta={lugar.nombre}
+                                        defaultValue={elegida?.tipoLugar === tipoLugar ? (elegida.nombreLugar ?? undefined) : undefined}
+                                        error={err('nombreLugar')}
+                                    />
                                     {lugar.detalle && (
                                         <Campo
-                                            key={`detalle-${tipoLugar}`}
+                                            key={`detalle-${tipoLugar}-${versionDireccion}`}
                                             id="detalleLugar"
                                             etiqueta={`${lugar.detalle.etiqueta}${detalleObligatorio(tipoLugar, relacion) ? '' : ' (opcional)'}`}
+                                            defaultValue={elegida?.tipoLugar === tipoLugar ? (elegida.detalleLugar ?? undefined) : undefined}
                                             error={err('detalleLugar')}
                                         />
                                     )}
@@ -341,6 +421,32 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
                                     </div>
                                 )
                             )}
+
+                            <div className="space-y-3 rounded-xl border border-borde p-4">
+                                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        name="guardarDireccion"
+                                        checked={guardarDireccion}
+                                        onChange={(e) => setGuardarDireccion(e.target.checked)}
+                                        className="mt-0.5 h-4 w-4 accent-primario"
+                                    />
+                                    <span className="text-texto">
+                                        {elegida
+                                            ? `Guardar los cambios en “${elegida.alias || elegida.destinatarioNombre}”`
+                                            : 'Guardar esta dirección para mis próximas compras'}
+                                    </span>
+                                </label>
+                                {guardarDireccion && !elegida && (
+                                    <Campo
+                                        id="aliasDireccion"
+                                        etiqueta="Nombre para recordarla (opcional)"
+                                        placeholder="Ej. Casa de mamá, Oficina"
+                                        maxLength={40}
+                                        error={err('aliasDireccion')}
+                                    />
+                                )}
+                            </div>
 
                         </Bloque>
 
@@ -594,8 +700,11 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales }: Props) {
                     <h2 className="text-lg font-semibold text-texto">Resumen del pedido</h2>
                     <ul className="space-y-2 text-sm">
                         {c.lineas.map((l) => (
-                            <li key={l.productoId} className="flex justify-between gap-3">
-                                <span className="text-texto-suave">{l.nombre} × {l.cantidad}</span>
+                            <li key={`${l.productoId}-${l.diseno ?? ''}`} className="flex justify-between gap-3">
+                                <span className="text-texto-suave">
+                                    {l.nombre} × {l.cantidad}
+                                    {l.disenoNombre && <span className="block text-xs">Diseño: {l.disenoNombre}</span>}
+                                </span>
                                 <span className="shrink-0 text-texto">{formatearPrecio(l.subtotal)}</span>
                             </li>
                         ))}

@@ -24,7 +24,7 @@ const ADMIN = process.env.ADMIN_URL ?? `${SITIO}/admin`
 async function cargar(id: number) {
   const [[p], items, a] = await Promise.all([
     db.select().from(pedidos).where(eq(pedidos.id, id)).limit(1),
-    db.select({ nombre: pedidoItems.nombre, cantidad: pedidoItems.cantidad }).from(pedidoItems).where(eq(pedidoItems.pedidoId, id)).orderBy(asc(pedidoItems.id)),
+    db.select({ nombre: pedidoItems.nombre, cantidad: pedidoItems.cantidad, disenoNombre: pedidoItems.disenoNombre }).from(pedidoItems).where(eq(pedidoItems.pedidoId, id)).orderBy(asc(pedidoItems.id)),
     obtenerAjustes(),
   ])
   if (!p) return null

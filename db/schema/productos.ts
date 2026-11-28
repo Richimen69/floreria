@@ -10,6 +10,7 @@ import {
   serial,
   text,
   timestamp,
+  jsonb
 } from "drizzle-orm/pg-core";
 import { categorias } from "./categorias";
 
@@ -27,9 +28,11 @@ export const productos = pgTable("productos", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`),
+  eligeDiseno: boolean('elige_diseno').notNull().default(false),
+  nombresDisenos: jsonb('nombres_disenos').$type<Record<string, string>>().notNull().default({}),
   videoUrl: text('video_url'),
   videoPosterUrl: text('video_poster_url'),
-  videoEstado: text('video_estado'),         
+  videoEstado: text('video_estado'),
   videoError: text('video_error'),
   videoIniciadoEn: timestamp('video_iniciado_en', { withTimezone: true }),
 

@@ -8,11 +8,20 @@ const CENTRO_ACAPULCO: [number, number] = [-99.8901, 16.8634] // [longitud, lati
 
 type Punto = { lat: number; lng: number }
 
-export function SelectorUbicacion({ error, centro }: { error?: string; centro?: { lat: number; lng: number } | null }) {
+export function SelectorUbicacion({
+  error,
+  centro,
+  inicial = null,
+}: {
+  error?: string
+  centro?: { lat: number; lng: number } | null
+  inicial?: { lat: number; lng: number } | null
+}) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapaLibre | null>(null)
   const marcador = useRef<Marcador | null>(null)
-  const [punto, setPunto] = useState<Punto | null>(null)
+  const [punto, setPunto] = useState<Punto | null>(inicial)
+  const puntoInicial = useRef(inicial)
   const [ubicando, setUbicando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -28,12 +37,12 @@ export function SelectorUbicacion({ error, centro }: { error?: string; centro?: 
       maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')
       if (cancelado || !contenedor.current) return
 
-      const inicio = centroInicial.current
+      const inicio = puntoInicial.current ?? centroInicial.current
       const m = new maplibregl.Map({
         container: contenedor.current,
         style: 'https://tiles.openfreemap.org/styles/liberty', // con calles y nombres, mejor para ubicar
         center: inicio ? [inicio.lng, inicio.lat] : CENTRO_ACAPULCO,
-        zoom: inicio ? 15 : 12,
+        zoom: puntoInicial.current ? 17 : inicio ? 15 : 12,
         cooperativeGestures: true,
         attributionControl: { compact: true },
         locale: {
@@ -57,7 +66,7 @@ export function SelectorUbicacion({ error, centro }: { error?: string; centro?: 
         setPunto({ lat: e.lngLat.lat, lng: e.lngLat.lng })
         setAviso(null)
       })
-
+      if (puntoInicial.current) mk.setLngLat([puntoInicial.current.lng, puntoInicial.current.lat]).addTo(m)
       mapa.current = m
       marcador.current = mk
     }

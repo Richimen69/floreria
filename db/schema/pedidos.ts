@@ -104,6 +104,8 @@ export const pedidoItems = pgTable('pedido_items', {
     subtotalCentavos: integer('subtotal_centavos').notNull(),
     enOferta: boolean('en_oferta').notNull().default(false),
     deTemporada: boolean('de_temporada').notNull().default(false),
+    diseno: text('diseno'),                // URL de la foto del diseño elegido
+    disenoNombre: text('diseno_nombre'),
 })
 
 export type Pedido = typeof pedidos.$inferSelect

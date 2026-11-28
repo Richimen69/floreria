@@ -65,6 +65,7 @@ export function FormProducto({
     accionGuardar,
     estadoInicial,
   );
+  const [eligeDiseno, setEligeDiseno] = useState(producto?.eligeDiseno ?? false)
   const err = (campo: string) => estado.errores?.[campo]?.[0];
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
@@ -186,9 +187,27 @@ export function FormProducto({
           titulo="Fotos"
           descripcion="Buenas fotos venden más; usa luz natural y fondo limpio."
         >
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
+            <input
+              type="checkbox"
+              name="eligeDiseno"
+              checked={eligeDiseno}
+              onChange={(e) => setEligeDiseno(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-primario"
+            />
+            <span>
+              <span className="block text-sm font-medium text-texto">El cliente elige el diseño por foto</span>
+              <span className="block text-xs text-texto-suave">
+                Para productos con varios diseños al mismo precio, como globos. Cada foto será una opción que el cliente debe elegir.
+              </span>
+            </span>
+          </label>
+
           <GaleriaImagenes
             valorInicial={producto?.imagenes ?? []}
-            error={err("imagenes")}
+            nombresIniciales={producto?.nombresDisenos ?? {}}
+            conNombres={eligeDiseno}
+            error={err('imagenes')}
           />
         </Seccion>
 

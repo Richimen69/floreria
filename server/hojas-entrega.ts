@@ -51,6 +51,7 @@ export async function datosHojaEntrega(p: Pedido, a: Ajustes): Promise<DatosHoja
     p.items.map(async (i) => ({
       cantidad: i.cantidad,
       nombre: i.nombre,
+      diseno: i.disenoNombre,
       imagen: i.imagen ? await imagenParaPdf(i.imagen) : null,
     })),
   )

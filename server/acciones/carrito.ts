@@ -7,6 +7,7 @@ import type { DiaEntrega, EstadoBloque } from '@/lib/calendario'
 import { ahoraEnAcapulco, diaDeEntrega, siguientesFechasDisponibles, ocupacionRango } from '@/server/calendario'
 import { obtenerConfigCalendario } from '@/server/consultas/calendario'
 import { complementosDe, obtenerProductosPorIds } from '@/server/consultas/catalogo'
+import { nombreDiseno } from '@/lib/disenos'
 import { temporadaParaFecha } from '@/server/consultas/temporadas'
 import { evaluarFecha } from '@/lib/calendario'
 export type DiaCalendario = { fecha: string; disponible: boolean; motivo: string | null }
@@ -14,7 +15,13 @@ export type DiaCalendario = { fecha: string; disponible: boolean; motivo: string
 
 const esquemaEntrada = z.object({
   items: z
-    .array(z.object({ productoId: z.number().int().positive(), cantidad: z.number().int().min(1).max(20) }))
+    .array(
+      z.object({
+        productoId: z.number().int().positive(),
+        cantidad: z.number().int().min(1).max(20),
+        diseno: z.string().max(500).nullable().optional(),
+      }),
+    )
     .max(30),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   bloque: z.string().max(20).nullable(),
@@ -38,10 +45,12 @@ export type LineaCarrito = {
   enOferta: boolean
   deTemporada: boolean
   problema: string | null
+  diseno: string | null
+  disenoNombre: string | null
+  eligeDiseno: boolean
 }
 
-export type Sugerencia = { id: number; nombre: string; slug: string; imagen: string | null; precio: number }
-
+export type Sugerencia = { id: number; nombre: string; slug: string; imagen: string | null; precio: number; eligeDiseno: boolean }
 export type Cotizacion = {
   lineas: LineaCarrito[]
   productoAnticipacion: string | null
@@ -89,27 +98,50 @@ export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
     complementosDe(ids),
   ])
 
+  // Las existencias se comparten entre diseños: se revisa el total pedido de cada producto
+  const piezasPorProducto = new Map<number, number>()
+  for (const item of datos.items) {
+    piezasPorProducto.set(item.productoId, (piezasPorProducto.get(item.productoId) ?? 0) + item.cantidad)
+  }
+
   const lineas: LineaCarrito[] = datos.items.map((item) => {
     const p = porId.get(item.productoId)
     if (!p) {
       return {
         productoId: item.productoId, nombre: null, slug: null, imagen: null, cantidad: item.cantidad,
         precioUnitario: 0, subtotal: 0, enOferta: false, deTemporada: false, diasAnticipacion: 0,
+        diseno: null, disenoNombre: null, eligeDiseno: false,
         problema: 'Este producto ya no está disponible',
       }
     }
 
     const { precioCentavos, enOferta, deTemporada } = calcularPrecio(p, fechaPrecios, ahora.fecha, temporada)
 
+    // El diseño solo cuenta si el producto lo usa y la foto sigue existiendo
+    const diseno = p.eligeDiseno && item.diseno && p.imagenes.includes(item.diseno) ? item.diseno : null
+    const piezas = piezasPorProducto.get(p.id) ?? item.cantidad
+
     let problema: string | null = null
     if (!p.disponible) problema = 'No disponible por ahora'
+    else if (p.eligeDiseno && !diseno) problema = item.diseno ? 'Ese diseño ya no está disponible; elige otro' : 'Elige un diseño'
     else if (p.controlarExistencias && p.existencias <= 0) problema = 'Sin existencias'
-    else if (p.controlarExistencias && item.cantidad > p.existencias) problema = `Solo quedan ${p.existencias} pieza(s)`
+    else if (p.controlarExistencias && piezas > p.existencias) problema = `Solo quedan ${p.existencias} pieza(s) en total`
 
     return {
-      productoId: p.id, nombre: p.nombre, slug: p.slug, imagen: p.imagenes[0] ?? null, cantidad: item.cantidad,
-      precioUnitario: precioCentavos, subtotal: precioCentavos * item.cantidad, enOferta, deTemporada,
-      diasAnticipacion: p.diasAnticipacion, problema,
+      productoId: p.id,
+      nombre: p.nombre,
+      slug: p.slug,
+      imagen: diseno ?? p.imagenes[0] ?? null, // la foto del diseño elegido
+      cantidad: item.cantidad,
+      precioUnitario: precioCentavos,
+      subtotal: precioCentavos * item.cantidad,
+      enOferta,
+      deTemporada,
+      diasAnticipacion: p.diasAnticipacion,
+      diseno,
+      disenoNombre: diseno ? nombreDiseno(p, diseno) : null,
+      eligeDiseno: p.eligeDiseno,
+      problema,
     }
   })
 
@@ -130,6 +162,7 @@ export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
       slug: c.slug,
       imagen: c.imagenes[0] ?? null,
       precio: calcularPrecio(c, fechaPrecios, ahora.fecha, temporada).precioCentavos,
+      eligeDiseno: c.eligeDiseno,
     }))
   const cierreBloque =
     bloqueElegido && datos.fecha === ahora.fecha

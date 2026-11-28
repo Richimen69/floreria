@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { ViewTransition, useState } from 'react'
+import { useDiseno } from '@/components/sitio/DisenoProducto'
 
 type Elemento = { tipo: 'imagen'; url: string } | { tipo: 'video'; url: string; poster: string | null }
 
@@ -10,14 +11,32 @@ type Props = {
   imagenes: string[]
   nombre: string
   video?: { url: string; poster: string | null } | null
+  eligeDiseno?: boolean
 }
 
-export function GaleriaProducto({ id, imagenes, nombre, video }: Props) {
+export function GaleriaProducto({ id, imagenes, nombre, video, eligeDiseno = false }: Props) {
+  const diseno = useDiseno()
   const elementos: Elemento[] = [
     ...imagenes.map((url) => ({ tipo: 'imagen' as const, url })),
     ...(video ? [{ tipo: 'video' as const, url: video.url, poster: video.poster }] : []),
   ]
   const [actual, setActual] = useState(0)
+
+  // Si se elige un diseño desde el selector, mostrar esa foto (patrón de React para ajustar estado al cambiar un valor)
+  const elegido = diseno?.elegido ?? null
+  const [ultimoElegido, setUltimoElegido] = useState(elegido)
+  if (elegido !== ultimoElegido) {
+    setUltimoElegido(elegido)
+    const indice = elementos.findIndex((e) => e.url === elegido)
+    if (indice >= 0) setActual(indice)
+  }
+
+  function ver(i: number) {
+    setActual(i)
+    // En productos con diseño, tocar una foto del álbum también la elige
+    const el = elementos[i]
+    if (eligeDiseno && diseno && el.tipo === 'imagen') diseno.elegir(el.url)
+  }
 
   if (elementos.length === 0) {
     return <div className="aspect-square rounded-tarjeta bg-primario-suave" />
@@ -53,7 +72,7 @@ export function GaleriaProducto({ id, imagenes, nombre, video }: Props) {
             <button
               key={el.url}
               type="button"
-              onClick={() => setActual(i)}
+              onClick={() => ver(i)}
               aria-label={el.tipo === 'video' ? 'Ver video' : `Ver foto ${i + 1}`}
               className={`relative aspect-square overflow-hidden rounded-xl ring-2 transition ${
                 i === actual ? 'ring-primario' : 'ring-transparent opacity-70 hover:opacity-100'

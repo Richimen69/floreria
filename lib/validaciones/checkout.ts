@@ -33,6 +33,12 @@ export const esquemaEntrega = z
         nombreLugar: opcional(100),
         detalleLugar: opcional(60),
         relacionLugar: z.string().optional().transform((v) => v || null),
+        guardarDireccion: z.string().optional().transform((v) => v === 'on'),
+        aliasDireccion: opcional(40),
+        direccionId: z
+            .string()
+            .optional()
+            .transform((v) => (v && /^\d+$/.test(v) ? Number(v) : null)),
     })
     .superRefine((d, ctx) => {
         const lugar = LUGARES[d.tipoLugar]

@@ -31,7 +31,7 @@ export default async function CatalogoPage() {
       </p>
 
       {/* Accesos rápidos a cada categoría */}
-      <nav className="sticky top-15.25 z-10 -mx-4 mt-6 border-b border-borde bg-fondo/90 py-3 backdrop-blur sm:-mx-6">
+      <nav className="sticky top-(--alto-header) z-10 -mx-4 mt-6 border-b border-borde bg-fondo/90 py-3 backdrop-blur sm:-mx-6">
         <div className="sin-barra flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-24px),transparent)] sm:px-6">
           {catalogo.map((c) => (
             <a
@@ -47,7 +47,7 @@ export default async function CatalogoPage() {
 
       <div className="space-y-14 pt-8">
         {catalogo.map((c) => (
-          <section key={c.id} id={c.slug} className="scroll-mt-32">
+          <section key={c.id} id={c.slug} className="scroll-mt-[calc(var(--alto-header)+4.5rem)]">
             <div className="mb-5">
               <h2 className="font-titulos text-2xl font-semibold text-texto sm:text-3xl">
                 {c.nombre}

@@ -8,6 +8,7 @@
   --texto-sobre-marca: #ffffff;
   --texto-sobre-acento: #ffffff;
   --texto: #2b2420;
+  --alto-header: 5.5rem;
 }
 
 @theme inline {

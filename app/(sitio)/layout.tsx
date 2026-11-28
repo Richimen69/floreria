@@ -36,7 +36,7 @@ export default async function LayoutSitio({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 w-full border-b border-borde bg-fondo/90 backdrop-blur">
+      <header className="sticky top-0 z-20 w-full border-b border-borde bg-fondo/90 backdrop-blur h-(--alto-header)">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-3">
           {/* Logo y nombre: min-w-0 permite que el texto se recorte sin romper el ancho */}
           <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">

@@ -43,6 +43,11 @@ export const ajustesSitio = pgTable(
     horario: text("horario"),
     latitud: doublePrecision("latitud"),
     longitud: doublePrecision("longitud"),
+
+    facturacionActiva: boolean('facturacion_activa').notNull().default(false),
+    constanciaObligatoria: boolean('constancia_obligatoria').notNull().default(false),
+    avisoFacturacion: text('aviso_facturacion'),
+
     // Redes
     facebookUrl: text("facebook_url"),
     instagramUrl: text("instagram_url"),

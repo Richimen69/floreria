@@ -10,6 +10,10 @@ import { complementosDe, obtenerProductosPorIds } from '@/server/consultas/catal
 import { nombreDiseno } from '@/lib/disenos'
 import { temporadaParaFecha } from '@/server/consultas/temporadas'
 import { evaluarFecha } from '@/lib/calendario'
+import { db } from '@/db'
+import { obtenerSesion } from '@/lib/permisos'
+import { evaluarCodigo } from '@/server/codigos'
+
 export type DiaCalendario = { fecha: string; disponible: boolean; motivo: string | null }
 
 
@@ -25,6 +29,7 @@ const esquemaEntrada = z.object({
     .max(30),
   fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
   bloque: z.string().max(20).nullable(),
+  codigo: z.string().max(30).nullable().optional(),
 })
 
 const esquemaMes = z.object({
@@ -69,6 +74,8 @@ export type Cotizacion = {
   ahoraServidor: string
   cierreBloque: string | null
   productosListos: boolean
+  codigo: { texto: string; valido: boolean; mensaje: string | null; descuento: number } | null
+  descuento: number
 }
 
 export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
@@ -146,6 +153,22 @@ export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
   })
 
   const total = lineas.filter((l) => !l.problema).reduce((suma, l) => suma + l.subtotal, 0)
+
+  let codigo: Cotizacion['codigo'] = null
+  if (datos.codigo) {
+    const sesion = await obtenerSesion()
+    const r = await evaluarCodigo(db, {
+      texto: datos.codigo,
+      subtotalCentavos: total,
+      hoy: ahora.fecha,
+      hayTemporada: Boolean(temporada),
+      usuarioId: sesion?.user.id ?? null,
+    })
+    codigo = r.ok
+      ? { texto: r.texto, valido: true, mensaje: null, descuento: r.descuentoCentavos }
+      : { texto: datos.codigo.toUpperCase(), valido: false, mensaje: r.mensaje, descuento: 0 }
+  }
+
   const bloqueElegido = dia?.bloques.find((b) => b.clave === datos.bloque && b.disponible) ?? null
 
   // Si la fecha no sirve (o no hay fecha), ofrecer las siguientes disponibles
@@ -186,6 +209,8 @@ export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
     ahoraServidor: new Date().toISOString(),
     cierreBloque,
     productosListos: lineas.length > 0 && lineas.every((l) => !l.problema),
+    codigo,
+    descuento: codigo?.descuento ?? 0,
   }
 }
 

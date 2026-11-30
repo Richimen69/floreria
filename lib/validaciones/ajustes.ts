@@ -61,6 +61,14 @@ export const esquemaAjustes = z.object({
   titularCuenta: opcional(100),
   clabe: z.string().optional().transform((v) => (v ? v.replace(/\D/g, '') : null) || null),
   plazoPagoMinutos: z.coerce.number().int().min(15, 'Mínimo 15 minutos').max(1440, 'Máximo 24 horas'),
+  facturacionActiva: z.string().optional().transform((v) => v === 'on'),
+  constanciaObligatoria: z.string().optional().transform((v) => v === 'on'),
+  avisoFacturacion: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .transform((v) => (v ? v : null)),
 
   whatsapp: z
     .string()

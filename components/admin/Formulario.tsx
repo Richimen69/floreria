@@ -2,7 +2,7 @@ import { Ayuda, Etiqueta, claseInput } from '@/components/ui/Campo'
 
 export function Seccion({ titulo, descripcion, children }: {
   titulo: string
-  descripcion: string
+  descripcion?: string
   children: React.ReactNode
 }) {
   return (

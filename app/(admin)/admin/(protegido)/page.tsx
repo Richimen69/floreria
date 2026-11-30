@@ -55,7 +55,7 @@ async function Contenido() {
   const entregasHoy = porAtender.filter((p) => p.fechaEntrega === ahora.fecha)
 
   const hayAlertas =
-    alertas.agotados + alertas.sinExistencias + alertas.insumosBajos + indicadores.reembolsos + indicadores.porRevisar + pagosRevisar.length > 0
+    alertas.agotados + alertas.sinExistencias + alertas.insumosBajos + indicadores.reembolsos + indicadores.porRevisar + indicadores.facturasPendientes + pagosRevisar.length > 0
 
   return (
     <div className="space-y-6">
@@ -98,6 +98,11 @@ async function Contenido() {
           {indicadores.reembolsos > 0 && (
             <Link href="/admin/pedidos?filtro=historial" className={claseAlerta}>
               {indicadores.reembolsos} pedido(s) pendientes de reembolso
+            </Link>
+          )}
+          {indicadores.facturasPendientes > 0 && (
+            <Link href="/admin/pedidos?filtro=pagados" className={claseAlerta}>
+              {indicadores.facturasPendientes} factura(s) por emitir
             </Link>
           )}
           {alertas.agotados > 0 && (

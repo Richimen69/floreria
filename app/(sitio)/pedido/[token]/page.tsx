@@ -152,9 +152,36 @@ async function Detalle({ params, searchParams }: Props) {
                 <div className="space-y-1 border-t border-borde pt-3">
                     <div className="flex justify-between text-texto-suave"><span>Productos</span><span>{formatearPrecio(p.subtotalCentavos)}</span></div>
                     <div className="flex justify-between text-texto-suave"><span>Envío</span><span>{p.envioCentavos ? formatearPrecio(p.envioCentavos) : 'Gratis'}</span></div>
+                    {p.descuentoCentavos > 0 && (
+                        <div className="flex justify-between text-green-700">
+                            <span>Descuento{p.codigoTexto ? ` (${p.codigoTexto})` : ''}</span>
+                            <span>−{formatearPrecio(p.descuentoCentavos)}</span>
+                        </div>
+                    )}
                     <div className="flex justify-between text-base font-semibold text-texto"><span>Total</span><span>{formatearPrecio(p.totalCentavos)}</span></div>
                 </div>
             </section>
+
+            {p.requiereFactura && (
+                <section className="space-y-3 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
+                    <h2 className="font-titulos text-lg font-semibold text-texto">Factura</h2>
+                    <p className="text-texto-suave">
+                        RFC <span className="font-mono text-texto">{p.facturaRfc}</span> · {p.facturaRazonSocial}
+                    </p>
+                    {p.facturaEstado === 'emitida' ? (
+                        <div className="flex flex-wrap gap-2">
+                            <a href={`/pedido/${p.token}/factura?tipo=pdf`} className="rounded-full bg-primario px-4 py-2 text-xs font-semibold text-sobre-primario hover:bg-primario-oscuro">
+                                Descargar PDF
+                            </a>
+                            <a href={`/pedido/${p.token}/factura?tipo=xml`} className="rounded-full border border-borde px-4 py-2 text-xs font-semibold text-texto hover:border-primario">
+                                Descargar XML
+                            </a>
+                        </div>
+                    ) : (
+                        <p className="text-texto-suave">Tu factura está en proceso. Te avisaremos por correo cuando esté lista.</p>
+                    )}
+                </section>
+            )}
 
             <p className="flex justify-center gap-6 text-sm">
                 <Link href="/cuenta/pedidos" className="font-medium text-primario hover:underline">Ver mis pedidos</Link>

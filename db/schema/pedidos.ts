@@ -3,6 +3,7 @@ import { doublePrecision, boolean, date, index, integer, pgEnum, pgSequence, pgT
 import { colonias } from './envios'
 import { productos } from './productos'
 import { user } from './auth'
+import { codigosDescuento } from './codigos'
 export const estadoPago = pgEnum('estado_pago', [
     'pendiente', 'en_revision', 'pagado', 'rechazado', 'vencido', 'cancelado', 'reembolsado',
 ])
@@ -81,6 +82,26 @@ export const pedidos = pgTable(
         subtotalCentavos: integer('subtotal_centavos').notNull(),
         envioCentavos: integer('envio_centavos').notNull().default(0),
         totalCentavos: integer('total_centavos').notNull(),
+
+        // Facturación
+        requiereFactura: boolean('requiere_factura').notNull().default(false),
+        facturaRfc: text('factura_rfc'),
+        facturaRazonSocial: text('factura_razon_social'),
+        facturaCp: text('factura_cp'),
+        facturaRegimen: text('factura_regimen'),   // clave SAT, ej. 612
+        facturaUso: text('factura_uso'),           // clave SAT, ej. G03
+        facturaCorreo: text('factura_correo'),
+        facturaConstanciaKey: text('factura_constancia_key'), // PDF en el bucket privado
+        facturaEstado: text('factura_estado'),     // null | 'pendiente' | 'emitida'
+        facturaEmitidaEn: timestamp('factura_emitida_en', { withTimezone: true }),
+        facturaPdfKey: text('factura_pdf_key'),
+        facturaXmlKey: text('factura_xml_key'),
+
+        codigoId: integer('codigo_id').references(() => codigosDescuento.id, { onDelete: 'set null' }),
+        codigoTexto: text('codigo_texto'), // el código tal como se usó, por si después se borra
+        descuentoCentavos: integer('descuento_centavos').notNull().default(0),
+        comisionCentavos: integer('comision_centavos').notNull().default(0),
+        comisionPagadaEn: timestamp('comision_pagada_en', { withTimezone: true }),
 
         creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
         actualizadoEn: timestamp('actualizado_en', { withTimezone: true })

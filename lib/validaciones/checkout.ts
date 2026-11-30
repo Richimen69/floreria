@@ -83,6 +83,12 @@ export const esquemaFinal = z.object({
     notas: opcional(300),
     aceptaLegales: z.string().optional().transform((v) => v === 'on'),
     metodoPago: z.enum(['transferencia', 'mercadopago'], { error: 'Elige cómo quieres pagar' }),
+    codigo: z
+        .string()
+        .trim()
+        .max(30)
+        .optional()
+        .transform((v) => (v ? v.toUpperCase() : null)),
 })
 
 export type ErroresCampos = Record<string, string[] | undefined>

@@ -6,30 +6,33 @@ import { after } from 'next/server'
 import { db } from '@/db'
 import { colonias, pedidoEventos, pedidoItems, pedidos, user, zonasEnvio } from '@/db/schema'
 import { instanteAcapulco, restarMinutos } from '@/lib/fechas'
+import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
 import { obtenerSesion } from '@/lib/permisos'
-import { validarCheckout } from '@/lib/validaciones/checkout'
 import { leerJson } from '@/lib/validaciones/calendario'
+import { validarCheckout } from '@/lib/validaciones/checkout'
 import { cotizarCarrito } from '@/server/acciones/carrito'
-import { pedidoOcupaCupo } from '@/server/calendario'
+import { ahoraEnAcapulco, pedidoOcupaCupo } from '@/server/calendario'
+import { evaluarCodigo } from '@/server/codigos'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { legalesPublicadas } from '@/server/consultas/legales'
+import { guardarDireccionCliente } from '@/server/direcciones'
 import { ErrorExistencias, descontarExistencias } from '@/server/existencias'
 import { notificarPedidoCreado } from '@/server/notificaciones'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
-import { legalesPublicadas } from '@/server/consultas/legales'
-import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
-import { guardarDireccionCliente } from '@/server/direcciones'
+import { guardarDatosFiscales, prepararFactura } from '@/server/facturacion'
 
 export type ResultadoPedido =
   | { ok: true; token: string; urlPago?: string }
   | { ok: false; mensaje: string; errores?: Record<string, string[] | undefined>; volverAlCarrito?: boolean; requiereCuenta?: boolean }
 
 class ErrorCupoLleno extends Error { }
+class ErrorCodigo extends Error { }
 
 export async function crearPedido(formData: FormData): Promise<ResultadoPedido> {
   const sesion = await obtenerSesion()
   if (!sesion) return { ok: false, mensaje: 'Inicia sesión para hacer tu pedido.', requiereCuenta: true }
 
-  const ajustes = await obtenerAjustes()
+  const [ajustes, ahora] = await Promise.all([obtenerAjustes(), ahoraEnAcapulco()])
 
   const validacion = validarCheckout(Object.fromEntries(formData))
   if (!validacion.ok) return { ok: false, mensaje: 'Revisa los campos marcados', errores: validacion.errores }
@@ -84,9 +87,13 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
 
   const cierreBloque = Date.parse(instanteAcapulco(fecha, restarMinutos(bloque.inicio, bloque.minutosCierre)))
   const pagoVenceEn = new Date(Math.min(Date.now() + ajustes.plazoPagoMinutos * 60_000, cierreBloque))
+  const preparada = await prepararFactura(formData, ajustes, sesion.user.id)
+  if (!preparada.ok) return { ok: false, mensaje: preparada.mensaje, errores: preparada.errores }
+  const factura = preparada.factura
 
   try {
-    const { id, token, folio, descontoExistencias } = await db.transaction(async (tx) => {
+    const { id, token, folio, descontoExistencias, totalPedido } = await db.transaction(async (tx) => {
+      // Último lugar del bloque sin carreras
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${fecha}|${bloque.clave}`}))`)
 
       const [{ ocupados }] = await tx
@@ -94,6 +101,23 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
         .from(pedidos)
         .where(and(eq(pedidos.fechaEntrega, fecha), eq(pedidos.bloqueInicio, bloque.inicio), eq(pedidos.bloqueFin, bloque.fin), pedidoOcupaCupo))
       if (ocupados >= bloque.capacidad) throw new ErrorCupoLleno()
+
+      // El código se valida otra vez aquí, con candado, para que dos compras a la vez no rebasen los usos
+      let codigoAplicado: { id: number; texto: string; descuentoCentavos: number; comisionCentavos: number } | null = null
+      if (datos.codigo) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`codigo|${datos.codigo}`}))`)
+        const r = await evaluarCodigo(tx, {
+          texto: datos.codigo,
+          subtotalCentavos: subtotal,
+          hoy: ahora.fecha,
+          hayTemporada: Boolean(cotizacion.temporada),
+          usuarioId: sesion.user.id,
+        })
+        if (!r.ok) throw new ErrorCodigo(r.mensaje)
+        codigoAplicado = r
+      }
+      const descuento = codigoAplicado?.descuentoCentavos ?? 0
+      const totalPedido = subtotal - descuento + envio
 
       const descontoExistencias = await descontarExistencias(
         tx,
@@ -133,13 +157,26 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           notas: datos.notas,
           subtotalCentavos: subtotal,
           envioCentavos: envio,
-          totalCentavos: subtotal + envio,
+          descuentoCentavos: descuento,
+          totalCentavos: totalPedido,
+          codigoId: codigoAplicado?.id ?? null,
+          codigoTexto: codigoAplicado?.texto ?? null,
+          comisionCentavos: codigoAplicado?.comisionCentavos ?? 0,
           metodoPago: datos.metodoPago,
           pagoVenceEn,
           versionPrivacidad: version('aviso-de-privacidad'),
           versionTerminos: version('terminos'),
           versionCancelaciones: version('cancelaciones'),
           legalesAceptadosEn: legales.length > 0 ? new Date() : null,
+          requiereFactura: Boolean(factura),
+          facturaRfc: factura?.rfc ?? null,
+          facturaRazonSocial: factura?.razonSocial ?? null,
+          facturaCp: factura?.cpFiscal ?? null,
+          facturaRegimen: factura?.regimen ?? null,
+          facturaUso: factura?.usoCfdi ?? null,
+          facturaCorreo: factura?.correoFactura ?? null,
+          facturaConstanciaKey: factura?.constanciaKey ?? null,
+          facturaEstado: factura ? 'pendiente' : null,
         })
         .returning({ id: pedidos.id, token: pedidos.token, folio: pedidos.folio })
 
@@ -162,8 +199,9 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
       await tx.insert(pedidoEventos).values({ pedidoId: pedido.id, tipo: 'creado', a: 'nuevo', usuarioId: sesion.user.id })
       await tx.update(user).set({ telefono: datos.compradorTelefono }).where(eq(user.id, sesion.user.id))
       await guardarDireccionCliente(tx, sesion.user.id, datos)
-      return { id: pedido.id, token: pedido.token, folio: pedido.folio, descontoExistencias }
+      if (factura) await guardarDatosFiscales(tx, sesion.user.id, factura)
 
+      return { id: pedido.id, token: pedido.token, folio: pedido.folio, descontoExistencias, totalPedido } // ← CORREGIDO: se regresa el total
     })
 
     updateTag('pedidos')
@@ -177,7 +215,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           pedidoId: id,
           folio,
           token,
-          totalCentavos: subtotal + envio,
+          totalCentavos: totalPedido, // ← CORREGIDO: el total con descuento
           venceEn: pagoVenceEn,
           compradorEmail: sesion.user.email,
           compradorNombre: sesion.user.name,
@@ -201,6 +239,10 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
     }
     if (error instanceof ErrorExistencias) {
       return { ok: false, mensaje: `Ya no hay existencias suficientes de “${error.message}”.`, volverAlCarrito: true }
+    }
+    // ← CORREGIDO: el código dejó de ser válido entre que se aplicó y se confirmó
+    if (error instanceof ErrorCodigo) {
+      return { ok: false, mensaje: `No pudimos aplicar el código: ${error.message}`, errores: { codigo: [error.message] } }
     }
     throw error
   }

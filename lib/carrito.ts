@@ -9,7 +9,7 @@ export type ItemCarrito = { productoId: number; cantidad: number; diseno?: strin
 // Mismo producto + mismo diseño = mismo renglón del carrito
 const mismo = (i: ItemCarrito, productoId: number, diseno?: string | null) =>
   i.productoId === productoId && (i.diseno ?? null) === (diseno ?? null)
-export type EstadoCarrito = { items: ItemCarrito[]; fecha: string | null; bloque: string | null }
+export type EstadoCarrito = { items: ItemCarrito[]; fecha: string | null; bloque: string | null; codigo?: string | null }
 
 const VACIO: EstadoCarrito = { items: [], fecha: null, bloque: null }
 
@@ -63,6 +63,9 @@ export const carrito = {
       )
       : [...e.items, diseno ? { productoId, cantidad, diseno } : { productoId, cantidad }]
     guardar({ ...e, items })
+  },
+  aplicarCodigo(codigo: string | null) {
+    guardar({ ...leer(), codigo: codigo ? codigo.trim().toUpperCase() : null })
   },
 
   cambiarCantidad(productoId: number, cantidad: number, diseno: string | null = null) {

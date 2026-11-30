@@ -8,6 +8,7 @@ import { validarCheckout } from '@/lib/validaciones/checkout'
 import { legalesPublicadas } from '@/server/consultas/legales'
 import { mercadoPagoDisponible } from '@/lib/mercadopago'
 import { listarDirecciones } from '@/server/consultas/direcciones'
+import { listarDatosFiscales } from '@/server/consultas/facturacion'
 
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } }
 
@@ -15,7 +16,12 @@ async function Contenido() {
     const sesion = await obtenerSesion()
     if (!sesion) redirect('/cuenta/entrar?volver=/checkout')
 
-    const [a, legales, direcciones] = await Promise.all([obtenerAjustes(), legalesPublicadas(), listarDirecciones(sesion.user.id),])
+    const [a, legales, direcciones, fiscales] = await Promise.all([
+        obtenerAjustes(),
+        legalesPublicadas(),
+        listarDirecciones(sesion.user.id),
+        listarDatosFiscales(sesion.user.id),
+    ])
 
     return (
         <VistaCheckout
@@ -29,6 +35,8 @@ async function Contenido() {
             }}
             legales={legales}
             direcciones={direcciones}
+            facturacion={{ activa: a.facturacionActiva, constanciaObligatoria: a.constanciaObligatoria, aviso: a.avisoFacturacion }}
+            datosFiscales={fiscales}
         />
     )
 }

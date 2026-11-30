@@ -20,6 +20,9 @@ import { AvisoAnticipacion } from '@/components/sitio/AvisoAnticipacion'
 import { CasillaLegales } from '@/components/sitio/CasillaLegales'
 import { SelectorUbicacion } from '@/components/sitio/SelectorUbicacion'
 import type { DireccionConColonia } from '@/server/consultas/direcciones'
+import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
+import { esquemaFactura } from '@/lib/validaciones/facturacion'
+import type { DatosFiscalesCliente } from '@/server/consultas/facturacion'
 
 const claseCampo =
     'w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-base text-texto outline-none focus:border-primario focus:ring-4 focus:ring-primario/15 disabled:opacity-50 sm:text-sm'
@@ -58,6 +61,8 @@ type Props = {
     pago: { transferencia: boolean; mercadoPago: boolean; banco: string | null; plazoMinutos: number }
     legales: { slug: string; titulo: string }[]
     direcciones: DireccionConColonia[]
+    facturacion: { activa: boolean; constanciaObligatoria: boolean; aviso: string | null }
+    datosFiscales: DatosFiscalesCliente[]
 }
 
 type Paso = 1 | 2 | 3
@@ -68,11 +73,12 @@ const TITULOS: Record<Paso, string> = {
     3: 'Finaliza tu pedido',
 }
 
-export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }: Props) {
+export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
     const router = useRouter()
     const montado = useMontado()
     const estado = useCarrito()
     const formulario = useRef<HTMLFormElement>(null)
+    const [textoCodigo, setTextoCodigo] = useState('')
 
     const [respuesta, setRespuesta] = useState<{ cotizacion: Cotizacion; desfaseMs: number } | null>(null)
     const [version, setVersion] = useState(0)
@@ -102,6 +108,13 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
     const [errores, setErrores] = useState<ErroresCampos>({})
     const [aviso, setAviso] = useState<{ texto: string; volverAlCarrito?: boolean } | null>(null)
     const [enviando, iniciar] = useTransition()
+
+    // Facturación
+    const [quiereFactura, setQuiereFactura] = useState(false)
+    const [fiscal, setFiscal] = useState<DatosFiscalesCliente | null>(datosFiscales[0] ?? null)
+    const [versionFiscal, setVersionFiscal] = useState(0)
+    const [regimen, setRegimen] = useState(datosFiscales[0]?.regimen ?? '')
+    const [uso, setUso] = useState(datosFiscales[0]?.uso ?? 'G03')
 
     const [metodo, setMetodo] = useState<'transferencia' | 'mercadopago'>(
         pago.mercadoPago && !pago.transferencia ? 'mercadopago' : 'transferencia',
@@ -137,7 +150,8 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
 
     const sinCobertura = colonia !== null && !colonia.conCobertura
     const envio = colonia?.conCobertura ? (colonia.costoCentavos ?? 0) : 0
-    const total = c.total + envio
+    const descuento = c.descuento
+    const total = c.total - descuento + envio
 
     const whatsappSinCobertura = enlaceWhatsapp(
         whatsapp,
@@ -153,6 +167,22 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
         setGuardarDireccion(false)
         setErrores({})
         setVersionDireccion((v) => v + 1)
+    }
+    function usarDatosFiscales(d: DatosFiscalesCliente | null) {
+        setFiscal(d)
+        setRegimen(d?.regimen ?? '')
+        setUso(d?.uso ?? 'G03')
+        setVersionFiscal((v) => v + 1)
+    }
+    const kf = (campo: string) => `${campo}-${versionFiscal}`
+    function aplicarCodigo() {
+        const texto = textoCodigo.trim()
+        if (!texto) return
+        carrito.aplicarCodigo(texto) // al cambiar el carrito, se vuelve a cotizar solo
+    }
+    function quitarCodigo() {
+        carrito.aplicarCodigo(null)
+        setTextoCodigo('')
     }
     const k = (campo: string) => `${campo}-${versionDireccion}`
 
@@ -177,6 +207,15 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
             nuevos = erroresDe(esquemaFinal.safeParse(datos))
             if (legales.length > 0 && datos.aceptaLegales !== 'on') {
                 nuevos.aceptaLegales = ['Para continuar, acepta los términos']
+            }
+            if (facturacion.activa && datos.requiereFactura === 'on') {
+                nuevos = { ...nuevos, ...erroresDe(esquemaFactura.safeParse(datos)) }
+                const archivo = new FormData(formulario.current!).get('constancia')
+                const subioArchivo = archivo instanceof File && archivo.size > 0
+                const tieneGuardada = fiscal?.tieneConstancia && fiscal.rfc === String(datos.rfc ?? '').trim().toUpperCase()
+                if (facturacion.constanciaObligatoria && !subioArchivo && !tieneGuardada) {
+                    nuevos.constancia = ['Sube tu constancia de situación fiscal']
+                }
             }
         }
 
@@ -576,6 +615,135 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
                             </div>
                         </Bloque>
 
+                        {facturacion.activa && (
+                            <Bloque titulo="¿Deseas facturar tu compra?">
+                                <div className="flex flex-wrap gap-2">
+                                    {[
+                                        [false, 'No'],
+                                        [true, 'Sí, necesito factura'],
+                                    ].map(([valor, texto]) => (
+                                        <button
+                                            key={String(valor)}
+                                            type="button"
+                                            onClick={() => setQuiereFactura(valor as boolean)}
+                                            aria-pressed={quiereFactura === valor}
+                                            className={`rounded-full border px-4 py-2 text-sm transition-colors ${quiereFactura === valor ? 'border-primario bg-primario text-sobre-primario' : 'border-borde text-texto hover:border-primario/50'
+                                                }`}
+                                        >
+                                            {texto as string}
+                                        </button>
+                                    ))}
+                                </div>
+                                {quiereFactura && <input type="hidden" name="requiereFactura" value="on" />}
+
+                                {quiereFactura && (
+                                    <div className="space-y-4">
+                                        {datosFiscales.length > 0 && (
+                                            <div className="space-y-2">
+                                                <p className="text-sm font-medium text-texto">Tus datos de facturación</p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {datosFiscales.map((d) => (
+                                                        <button
+                                                            key={d.id}
+                                                            type="button"
+                                                            onClick={() => usarDatosFiscales(d)}
+                                                            aria-pressed={fiscal?.id === d.id}
+                                                            className={`rounded-xl border px-3 py-2 text-left text-xs ${fiscal?.id === d.id ? 'border-primario bg-primario-suave' : 'border-borde hover:border-primario/50'
+                                                                }`}
+                                                        >
+                                                            <span className="block font-mono font-semibold text-texto">{d.rfc}</span>
+                                                            <span className="block max-w-48 truncate text-texto-suave">{d.razonSocial}</span>
+                                                        </button>
+                                                    ))}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => usarDatosFiscales(null)}
+                                                        className={`rounded-xl border border-dashed px-3 py-2 text-xs ${!fiscal ? 'border-primario text-primario' : 'border-borde text-texto-suave'}`}
+                                                    >
+                                                        + Otros datos
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                        <input type="hidden" name="datosFiscalesId" value={fiscal?.id ?? ''} />
+
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <Campo
+                                                key={kf('rfc')}
+                                                id="rfc"
+                                                etiqueta="RFC"
+                                                defaultValue={fiscal?.rfc}
+                                                maxLength={13}
+                                                autoCapitalize="characters"
+                                                className={`${claseCampo} font-mono uppercase`}
+                                                error={err('rfc')}
+                                            />
+                                            <Campo key={kf('cp')} id="cpFiscal" etiqueta="Código postal fiscal" inputMode="numeric" maxLength={5} defaultValue={fiscal?.cp} error={err('cpFiscal')} />
+                                            <div className="sm:col-span-2">
+                                                <Campo
+                                                    key={kf('razon')}
+                                                    id="razonSocial"
+                                                    etiqueta="Nombre o razón social"
+                                                    defaultValue={fiscal?.razonSocial}
+                                                    ayuda="Tal como aparece en tu constancia, sin “S.A. de C.V.”"
+                                                    error={err('razonSocial')}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label htmlFor="regimen" className="block text-sm font-medium text-texto">Régimen fiscal</label>
+                                                <select id="regimen" name="regimen" value={regimen} onChange={(e) => setRegimen(e.target.value)} className={claseCampo}>
+                                                    <option value="">Elige…</option>
+                                                    {Object.entries(REGIMENES_FISCALES).map(([clave, texto]) => (
+                                                        <option key={clave} value={clave}>{clave} · {texto}</option>
+                                                    ))}
+                                                </select>
+                                                {err('regimen') && <p className="text-xs text-red-700">{err('regimen')}</p>}
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label htmlFor="usoCfdi" className="block text-sm font-medium text-texto">Uso del CFDI</label>
+                                                <select id="usoCfdi" name="usoCfdi" value={uso} onChange={(e) => setUso(e.target.value)} className={claseCampo}>
+                                                    {Object.entries(USOS_CFDI).map(([clave, texto]) => (
+                                                        <option key={clave} value={clave}>{clave} · {texto}</option>
+                                                    ))}
+                                                </select>
+                                                {err('usoCfdi') && <p className="text-xs text-red-700">{err('usoCfdi')}</p>}
+                                            </div>
+                                            <div className="sm:col-span-2">
+                                                <Campo
+                                                    key={kf('correo')}
+                                                    id="correoFactura"
+                                                    etiqueta="Correo para recibir la factura"
+                                                    type="email"
+                                                    defaultValue={fiscal?.correo ?? usuario.email}
+                                                    error={err('correoFactura')}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5 sm:col-span-2">
+                                                <label htmlFor="constancia" className="block text-sm font-medium text-texto">
+                                                    Constancia de situación fiscal (PDF){facturacion.constanciaObligatoria ? '' : ' (opcional)'}
+                                                </label>
+                                                <input
+                                                    key={kf('constancia')}
+                                                    id="constancia"
+                                                    name="constancia"
+                                                    type="file"
+                                                    accept="application/pdf"
+                                                    className="block w-full text-sm text-texto-suave file:mr-3 file:rounded-full file:border-0 file:bg-primario-suave file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primario-oscuro"
+                                                />
+                                                {err('constancia') ? (
+                                                    <p className="text-xs text-red-700">{err('constancia')}</p>
+                                                ) : (
+                                                    fiscal?.tieneConstancia && <p className="text-xs text-texto-suave">Ya tenemos tu constancia de la vez pasada; sube otra solo si cambió.</p>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {facturacion.aviso && <p className="rounded-xl bg-fondo p-3 text-xs text-texto-suave">{facturacion.aviso}</p>}
+                                    </div>
+                                )}
+                            </Bloque>
+                        )}
+
                         <Bloque titulo="Método de pago">
                             {!hayMetodos ? (
                                 <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
@@ -659,6 +827,14 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
                                     </div>
                                     <button type="button" onClick={() => irA(2)} className="shrink-0 font-medium text-primario hover:underline">Editar</button>
                                 </div>
+                                {quiereFactura && (
+                                    <div className="flex items-start justify-between gap-4 border-t border-borde pt-4">
+                                        <div className="text-texto-suave">
+                                            <p className="font-medium text-texto">Factura</p>
+                                            <p>Se emitirá con los datos fiscales que capturaste arriba.</p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </Bloque>
                         {legales.length > 0 && (
@@ -709,12 +885,64 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones }:
                             </li>
                         ))}
                     </ul>
+                    <div className="space-y-2 border-t border-borde pt-3">
+                        <input type="hidden" name="codigo" value={estado.codigo ?? ''} />
+                        {estado.codigo && c.codigo?.valido ? (
+                            <div className="flex items-center justify-between gap-3 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-800">
+                                <span>
+                                    Código <strong className="font-mono">{c.codigo.texto}</strong> aplicado
+                                </span>
+                                <button type="button" onClick={quitarCodigo} className="text-xs font-medium underline">Quitar</button>
+                            </div>
+                        ) : (
+                            <>
+                                <label htmlFor="textoCodigo" className="block text-sm font-medium text-texto">¿Tienes un código?</label>
+                                <div className="flex gap-2">
+                                    <input
+                                        id="textoCodigo"
+                                        value={textoCodigo}
+                                        onChange={(e) => setTextoCodigo(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault() // que Enter aplique el código y no envíe el pedido
+                                                aplicarCodigo()
+                                            }
+                                        }}
+                                        placeholder="CÓDIGO"
+                                        maxLength={30}
+                                        autoCapitalize="characters"
+                                        className={`${claseCampo} font-mono uppercase`}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={aplicarCodigo}
+                                        className="shrink-0 rounded-full border border-borde px-4 text-sm font-semibold text-texto hover:border-primario"
+                                    >
+                                        Aplicar
+                                    </button>
+                                </div>
+                                {estado.codigo && c.codigo && !c.codigo.valido && (
+                                    <p className="text-xs text-red-700">
+                                        {c.codigo.mensaje}{' '}
+                                        <button type="button" onClick={quitarCodigo} className="underline">Quitar</button>
+                                    </p>
+                                )}
+                                {err('codigo') && <p className="text-xs text-red-700">{err('codigo')}</p>}
+                            </>
+                        )}
+                    </div>
                     <div className="space-y-1.5 border-t border-borde pt-3 text-sm">
                         <div className="flex justify-between text-texto-suave"><span>Subtotal</span><span>{formatearPrecio(c.total)}</span></div>
                         <div className="flex justify-between text-texto-suave">
                             <span>Envío{colonia?.conCobertura ? ` · ${colonia.nombre}` : ''}</span>
                             <span>{colonia?.conCobertura ? (envio ? formatearPrecio(envio) : 'Gratis') : '—'}</span>
                         </div>
+                        {descuento > 0 && (
+                            <div className="flex justify-between text-green-700">
+                                <span>Descuento ({c.codigo?.texto})</span>
+                                <span>−{formatearPrecio(descuento)}</span>
+                            </div>
+                        )}
                         {c.temporada && <p className="text-xs text-acento">Precios de temporada: {c.temporada}</p>}
                         <div className="flex justify-between border-t border-borde pt-3 text-xl font-semibold text-texto">
                             <span>Total</span>

@@ -66,3 +66,16 @@ export function claveDesdeUrlPublica(url: string | null) {
   const base = `${process.env.R2_PUBLIC_URL}/`
   return url?.startsWith(base) ? url.slice(base.length) : null
 }
+
+// Enlace temporal para descargar un archivo del bucket privado
+export async function urlDescargaPrivada(clave: string, nombreArchivo: string, segundos = 300) {
+  return getSignedUrl(
+    r2,
+    new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_PRIVADO,
+      Key: clave,
+      ResponseContentDisposition: `attachment; filename="${nombreArchivo}"`,
+    }),
+    { expiresIn: segundos },
+  )
+}

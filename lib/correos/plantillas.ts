@@ -62,6 +62,8 @@ export type PedidoCorreo = {
     destinatarioNombre: string | null
     direccion: string
     productos: { nombre: string; cantidad: number; disenoNombre: string | null }[]
+    descuentoCentavos: number
+    codigo: string | null
 }
 
 function resumenPedido(ped: PedidoCorreo) {
@@ -71,7 +73,11 @@ function resumenPedido(ped: PedidoCorreo) {
         ['Para', ped.destinatarioNombre ?? ''],
         ['Dirección', ped.direccion],
         ...ped.productos.map((x) => [`${x.cantidad} ×`, x.disenoNombre ? `${x.nombre} (${x.disenoNombre})` : x.nombre] as [string, string]),
+        ...(ped.descuentoCentavos > 0
+            ? [[`Descuento${ped.codigo ? ` (${ped.codigo})` : ''}`, `−${formatearPrecio(ped.descuentoCentavos)}`] as [string, string]]
+            : []),
         ['Total', formatearPrecio(ped.totalCentavos)],
+
     ])
 }
 
@@ -204,16 +210,30 @@ export function pedidoEntregado(m: Marca, ped: PedidoCorreo) {
 }
 
 export function pedidoRecibidoMercadoPago(m: Marca, ped: PedidoCorreo, horaLimite: string) {
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    return {
+        asunto: `Pedido ${ped.folio} recibido`,
+        html: plantilla(
+            m,
+            `¡Gracias, ${ped.compradorNombre}!`,
+            p(`Recibimos tu pedido <strong>${escapar(ped.folio)}</strong>. Si aún no completas el pago, hazlo <strong>antes de las ${escapar(horaLimite)}</strong>; si no, el pedido se cancela y el horario se libera.`) +
+            boton(url, 'Ver mi pedido y pagar', m.color) +
+            resumenPedido(ped),
+        ),
+        texto: `Recibimos tu pedido ${ped.folio}. Si aún no pagas, completa el pago antes de las ${horaLimite} en: ${url}`,
+    }
+}
+
+export function facturaEmitida(m: Marca, ped: PedidoCorreo) {
   const url = `${m.sitioUrl}/pedido/${ped.token}`
   return {
-    asunto: `Pedido ${ped.folio} recibido`,
+    asunto: `Tu factura del pedido ${ped.folio}`,
     html: plantilla(
       m,
-      `¡Gracias, ${ped.compradorNombre}!`,
-      p(`Recibimos tu pedido <strong>${escapar(ped.folio)}</strong>. Si aún no completas el pago, hazlo <strong>antes de las ${escapar(horaLimite)}</strong>; si no, el pedido se cancela y el horario se libera.`) +
-        boton(url, 'Ver mi pedido y pagar', m.color) +
-        resumenPedido(ped),
+      'Tu factura está lista',
+      p(`Ya emitimos la factura de tu pedido <strong>${escapar(ped.folio)}</strong>. Puedes descargar el PDF y el XML desde tu pedido.`) +
+        boton(url, 'Descargar mi factura', m.color),
     ),
-    texto: `Recibimos tu pedido ${ped.folio}. Si aún no pagas, completa el pago antes de las ${horaLimite} en: ${url}`,
+    texto: `Tu factura del pedido ${ped.folio} está lista. Descárgala en: ${url}`,
   }
 }

@@ -15,6 +15,8 @@ import { MapaInteractivo } from '@/components/sitio/MapaInteractivo'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
 import { ResolverPagoMP } from '@/components/admin/ResolverPagoMP'
 import { ESTADOS_MERCADO_PAGO } from '@/lib/pedidos'
+import { SubirFactura } from '@/components/admin/SubirFactura'
+import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -146,6 +148,12 @@ async function Contenido({ params }: Props) {
                         <div className="space-y-1 border-t border-borde pt-3">
                             <div className="flex justify-between text-texto-suave"><span>Productos</span><span>{formatearPrecio(p.subtotalCentavos)}</span></div>
                             <div className="flex justify-between text-texto-suave"><span>Envío</span><span>{formatearPrecio(p.envioCentavos)}</span></div>
+                            {p.descuentoCentavos > 0 && (
+                                <div className="flex justify-between text-green-700">
+                                    <span>Descuento{p.codigoTexto ? ` (${p.codigoTexto})` : ''}</span>
+                                    <span>−{formatearPrecio(p.descuentoCentavos)}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-base font-semibold text-texto"><span>Total</span><span>{formatearPrecio(p.totalCentavos)}</span></div>
                         </div>
                     </Seccion>
@@ -249,6 +257,12 @@ async function Contenido({ params }: Props) {
                     <Seccion titulo="Cliente">
                         <p className="text-texto">{p.compradorNombre}</p>
                         <p className="text-texto-suave">{p.compradorTelefono}{p.compradorEmail && ` · ${p.compradorEmail}`}</p>
+                        {p.codigoTexto && (
+                            <p className="text-xs text-texto-suave">
+                                Código <span className="font-mono font-semibold text-texto">{p.codigoTexto}</span>
+                                {p.comisionCentavos > 0 && <> · comisión de {formatearPrecio(p.comisionCentavos)}</>}
+                            </p>
+                        )}
                         <BotonWhatsapp
                             href={whatsappMexico(p.compradorTelefono, `Hola ${p.compradorNombre}, te escribimos de la florería sobre tu pedido ${p.folio}.`)}
                             texto="WhatsApp al cliente"
@@ -274,6 +288,56 @@ async function Contenido({ params }: Props) {
                         </ol>
                     </Seccion>
                 </div>
+                {p.requiereFactura && (
+                    <section className="space-y-3 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
+                        <div className="flex items-center justify-between gap-3">
+                            <h2 className="font-titulos text-lg font-semibold text-texto">Factura</h2>
+                            <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${p.facturaEstado === 'emitida' ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'
+                                    }`}
+                            >
+                                {p.facturaEstado === 'emitida' ? 'Emitida' : 'Pendiente'}
+                            </span>
+                        </div>
+
+                        <dl className="space-y-1">
+                            <div><dt className="inline text-texto-suave">RFC: </dt><dd className="inline font-mono font-semibold text-texto">{p.facturaRfc}</dd></div>
+                            <div><dt className="inline text-texto-suave">Razón social: </dt><dd className="inline text-texto">{p.facturaRazonSocial}</dd></div>
+                            <div><dt className="inline text-texto-suave">C.P. fiscal: </dt><dd className="inline text-texto">{p.facturaCp}</dd></div>
+                            <div>
+                                <dt className="inline text-texto-suave">Régimen: </dt>
+                                <dd className="inline text-texto">{p.facturaRegimen} · {REGIMENES_FISCALES[p.facturaRegimen ?? ''] ?? ''}</dd>
+                            </div>
+                            <div>
+                                <dt className="inline text-texto-suave">Uso CFDI: </dt>
+                                <dd className="inline text-texto">{p.facturaUso} · {USOS_CFDI[p.facturaUso ?? ''] ?? ''}</dd>
+                            </div>
+                            <div><dt className="inline text-texto-suave">Enviar a: </dt><dd className="inline text-texto">{p.facturaCorreo}</dd></div>
+                        </dl>
+
+                        <div className="flex flex-wrap gap-2">
+                            {p.facturaConstanciaKey ? (
+                                <a href={`/admin/pedidos/${p.id}/archivo?tipo=constancia`} className="rounded-full border border-borde px-3 py-1.5 text-xs font-semibold text-texto hover:border-primario">
+                                    Descargar constancia
+                                </a>
+                            ) : (
+                                <span className="text-xs text-texto-suave">El cliente no subió constancia.</span>
+                            )}
+                            {p.facturaEstado === 'emitida' && (
+                                <>
+                                    <a href={`/admin/pedidos/${p.id}/archivo?tipo=pdf`} className="rounded-full border border-borde px-3 py-1.5 text-xs font-semibold text-texto hover:border-primario">PDF</a>
+                                    <a href={`/admin/pedidos/${p.id}/archivo?tipo=xml`} className="rounded-full border border-borde px-3 py-1.5 text-xs font-semibold text-texto hover:border-primario">XML</a>
+                                </>
+                            )}
+                        </div>
+
+                        {p.estadoPago === 'pagado' ? (
+                            <SubirFactura pedidoId={p.id} reemplazar={p.facturaEstado === 'emitida'} />
+                        ) : (
+                            <p className="text-xs text-texto-suave">Podrás subir la factura cuando el pago esté confirmado.</p>
+                        )}
+                    </section>
+                )}
             </div>
         </div>
     )

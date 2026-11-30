@@ -17,6 +17,7 @@ export async function indicadoresPedidos(hoy: string) {
       reembolsos: sql<number>`count(*) FILTER (WHERE ${pedidos.estadoTrabajo} = 'cancelado' AND ${pedidos.estadoPago} = 'pagado')`.mapWith(Number),
       cobradoHoy: sql<number>`coalesce(sum(${pedidos.totalCentavos}) FILTER (WHERE ${pedidos.fechaEntrega} = ${hoy} AND ${pedidos.estadoPago} = 'pagado'), 0)`.mapWith(Number),
       porRevisar: sql<number>`count(*) FILTER (WHERE ${pedidos.estadoPago} = 'en_revision')`.mapWith(Number),
+      facturasPendientes: sql<number>`count(*) FILTER (WHERE ${pedidos.facturaEstado} = 'pendiente' AND ${pedidos.estadoPago} = 'pagado')`.mapWith(Number),
     })
     .from(pedidos)
 

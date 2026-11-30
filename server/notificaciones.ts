@@ -12,11 +12,13 @@ import {
   pedidoEnCamino,
   pedidoEntregado,
   pedidoRecibidoMercadoPago,
+  facturaEmitida,
   type Marca,
   type PedidoCorreo,
 } from '@/lib/correos/plantillas'
 import { fechaLarga } from '@/lib/fechas'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
+
 
 const SITIO = process.env.SITIO_URL ?? 'http://localhost:3000'
 const ADMIN = process.env.ADMIN_URL ?? `${SITIO}/admin`
@@ -40,6 +42,8 @@ async function cargar(id: number) {
     destinatarioNombre: p.destinatarioNombre,
     direccion: [p.calle, p.coloniaNombre].filter(Boolean).join(', '),
     productos: items,
+    descuentoCentavos: p.descuentoCentavos,
+    codigo: p.codigoTexto,
   }
   return { p, a, marca, pedido }
 }
@@ -118,4 +122,10 @@ export async function avisarFloreria(id: number, titulo: string) {
   const d = await cargar(id)
   if (!d?.a.correoAvisos) return
   await enviarCorreo({ para: d.a.correoAvisos, ...avisoFloreria(d.marca, titulo, d.pedido, `${ADMIN}/pedidos/${id}`) })
+}
+export async function notificarFacturaEmitida(id: number) {
+  const d = await cargar(id)
+  const destino = d?.p.facturaCorreo ?? d?.p.compradorEmail
+  if (!d || !destino) return
+  await enviarCorreo({ para: destino, responderA: d.a.email, ...facturaEmitida(d.marca, d.pedido) })
 }

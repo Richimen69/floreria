@@ -20,6 +20,8 @@ const iconos = {
   envios: 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z',
   pedidos: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6M9 16h4',
   legales: 'M9 12h6M9 16h6M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v5h5',
+  codigos: 'M7 7h.01M7 3h5l9 9-7 7-9-9V5a2 2 0 012-2z',
+  comisiones: 'M12 8c-2.2 0-4 1.1-4 2.5S9.8 13 12 13s4 1.1 4 2.5-1.8 2.5-4 2.5m0-10V6m0 12v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z',
 
 }
 
@@ -42,6 +44,8 @@ const enlaces = [
   { href: '/admin/envios', texto: 'Zonas de envío', icono: iconos.envios },
   { href: '/admin/pedidos', texto: 'Pedidos', icono: iconos.pedidos },
   { href: '/admin/legales', texto: 'Textos legales', icono: iconos.legales },
+  { href: '/admin/codigos', texto: 'Códigos', icono: iconos.codigos },
+  { href: '/admin/comisiones', texto: 'Comisiones', icono: iconos.comisiones },
 ]
 
 type Props = {

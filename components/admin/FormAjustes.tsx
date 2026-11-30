@@ -315,6 +315,33 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
             </label>
           </Seccion>
 
+          <Seccion titulo="Facturación" descripcion="Permite que el cliente pida factura al comprar.">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
+              <input type="checkbox" name="facturacionActiva" defaultChecked={ajustes.facturacionActiva} className="mt-0.5 h-4 w-4 accent-primario" />
+              <span>
+                <span className="block text-sm font-medium text-texto">Ofrecer factura en el checkout</span>
+                <span className="block text-xs text-texto-suave">Aparece la opción “Necesito factura” al confirmar el pedido</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
+              <input type="checkbox" name="constanciaObligatoria" defaultChecked={ajustes.constanciaObligatoria} className="mt-0.5 h-4 w-4 accent-primario" />
+              <span>
+                <span className="block text-sm font-medium text-texto">Constancia de situación fiscal obligatoria</span>
+                <span className="block text-xs text-texto-suave">Si está apagado, el cliente puede subirla pero no es requisito</span>
+              </span>
+            </label>
+            <Campo
+              nombre="avisoFacturacion"
+              etiqueta="Condiciones de facturación"
+              valor={ajustes.avisoFacturacion}
+              error={err('avisoFacturacion')}
+              multilinea
+              ancho
+              placeholder="Ej. La factura se solicita al momento de la compra y se envía a tu correo en un plazo de 72 horas hábiles."
+              ayuda="Se muestra al cliente junto al formulario. Confirma el plazo con tu contador"
+            />
+          </Seccion>
+
           <Seccion
             titulo="Redes sociales"
             descripcion="Deja vacío lo que no uses."

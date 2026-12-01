@@ -26,6 +26,7 @@ export const ajustesSitio = pgTable(
     tituloPortada: text("titulo_portada"),
     textoPortada: text("texto_portada"),
     imagenPortadaUrl: text("imagen_portada_url"),
+    imagenPortadaMovilUrl: text('imagen_portada_movil_url'),
     quienesSomos: text("quienes_somos"),
     transferenciaActiva: boolean('transferencia_activa').notNull().default(false),
     banco: text('banco'),

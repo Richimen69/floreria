@@ -34,7 +34,7 @@ export function MenuCuenta() {
   }, [abierto])
 
   const claseBoton =
-    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-texto transition-colors hover:border-primario hover:text-primario sm:h-10 sm:w-10'
+    'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-borde text-texto transition-colors hover:border-primario hover:text-primario sm:h-10 sm:w-10 sobre-portada:border-white/60 sobre-portada:bg-white/10 sobre-portada:text-white sobre-portada:hover:bg-white/20'
 
   const icono = (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="h-5 w-5" aria-hidden>

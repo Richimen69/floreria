@@ -55,6 +55,7 @@ export const esquemaAjustes = z.object({
   tituloPortada: opcional(150),
   textoPortada: opcional(1000),
   imagenPortadaUrl: urlOpcional,
+  imagenPortadaMovilUrl: urlOpcional,
   quienesSomos: opcional(3000),
   transferenciaActiva: z.string().optional().transform((v) => v === 'on'),
   banco: opcional(60),

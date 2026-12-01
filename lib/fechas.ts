@@ -56,3 +56,9 @@ const formatoLargo = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'n
 export function fechaLarga(fecha: string) {
   return formatoLargo.format(aFechaUTC(fecha))
 }
+
+export function diasEntre(desde: string, hasta: string) {
+  const a = Date.UTC(+desde.slice(0, 4), +desde.slice(5, 7) - 1, +desde.slice(8, 10))
+  const b = Date.UTC(+hasta.slice(0, 4), +hasta.slice(5, 7) - 1, +hasta.slice(8, 10))
+  return Math.round((b - a) / 86_400_000)
+}

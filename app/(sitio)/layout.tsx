@@ -7,6 +7,7 @@ import { obtenerAjustes } from "@/server/consultas/ajustes";
 import { IconoCarrito } from "@/components/sitio/IconoCarrito";
 import { MenuCuenta } from '@/components/sitio/MenuCuenta'
 import { listarPaginasLegales } from '@/server/consultas/legales'
+import { MarcaJs } from '@/components/sitio/MarcaJs'
 
 export async function generateMetadata(): Promise<Metadata> {
   const a = await obtenerAjustes();
@@ -36,26 +37,20 @@ export default async function LayoutSitio({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 w-full border-b border-borde bg-fondo/90 backdrop-blur h-(--alto-header)">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-3">
+      <MarcaJs />
+      <header className="sticky top-0 z-30 h-(--alto-header) border-b border-borde bg-fondo/95 backdrop-blur transition-colors duration-300 sobre-portada:border-transparent sobre-portada:bg-transparent sobre-portada:backdrop-blur-none">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Logo y nombre: min-w-0 permite que el texto se recorte sin romper el ancho */}
           <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
-            {a.logoUrl ? (
-              <>
-                <img
-                  src={a.logoUrl}
-                  alt={a.nombre}
-                  className="h-8 w-auto shrink-0 object-contain sm:h-12 md:h-16"
-                />
-                <span className="truncate font-titulos text-sm font-semibold text-texto sm:text-base md:text-lg">
-                  {a.nombre}
-                </span>
-              </>
-            ) : (
-              <span className="truncate font-titulos text-base font-semibold text-texto sm:text-xl">
-                {a.nombre}
-              </span>
+            {a.logoUrl && (
+              <img src={a.logoUrl} alt={a.nombre} className="h-8 w-auto shrink-0 object-contain sm:h-12 md:h-16" />
             )}
+            <span
+              className={`truncate font-titulos font-semibold text-texto transition-colors sobre-portada:text-white ${a.logoUrl ? 'text-sm sm:text-base md:text-lg' : 'text-base sm:text-xl'
+                }`}
+            >
+              {a.nombre}
+            </span>
           </Link>
 
           {/* Navegación y acciones: shrink-0 evita que los iconos se aplasten */}

@@ -6,6 +6,8 @@ import { obtenerAjustes } from "@/server/consultas/ajustes";
 import { listarDestacados } from "@/server/consultas/catalogo";
 import { MapaUbicacion } from "@/components/sitio/MapaUbicacion";
 import { MapaInteractivo } from "@/components/sitio/MapaInteractivo";
+import { ObservadorPortada } from '@/components/sitio/ObservadorPortada'
+import { ImagenPortada } from '@/components/sitio/ImagenPortada'
 
 export default async function InicioPage() {
   const [a, destacados] = await Promise.all([
@@ -21,43 +23,38 @@ export default async function InicioPage() {
   return (
     <>
       {/* Portada */}
-      <section className="relative overflow-hidden">
+      <section
+        // Solo con foto el encabezado se vuelve transparente; sin foto, el fondo es claro
+        data-portada={conImagen ? '' : undefined}
+        className={`relative overflow-hidden ${conImagen ? '-mt-(--alto-header)' : ''}`}
+      >
+        {conImagen && <ObservadorPortada />}
         {conImagen ? (
           <>
-            <Image
-              src={a.imagenPortadaUrl!}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-            />
+            <ImagenPortada escritorio={a.imagenPortadaUrl!} movil={a.imagenPortadaMovilUrl} />
             <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/35 to-black/10" />
+            {/* Oscurece la parte de arriba para que se lea el encabezado */}
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b from-black/50 to-transparent" />
           </>
         ) : (
           <div className="absolute inset-0 bg-linear-to-br from-primario-suave via-fondo to-acento-suave" />
         )}
 
         <div
-          className={`relative mx-auto flex min-h-[70vh] max-w-6xl flex-col justify-end px-4 py-16 sm:px-6 sm:py-24 ${conImagen ? "text-white" : "text-texto"}`}
+          className={`relative mx-auto flex max-w-6xl flex-col justify-end px-4 pb-16 sm:px-6 sm:pb-24 ${conImagen
+            ? 'min-h-[calc(70vh+var(--alto-header))] pt-[calc(var(--alto-header)+4rem)] text-white'
+            : 'min-h-[70vh] pt-16 text-texto'
+            }`}
         >
           <div className="max-w-2xl space-y-4">
             {a.eslogan && (
-              <p
-                className={`text-xs font-semibold uppercase tracking-[0.2em] ${conImagen ? "text-white/85" : "text-acento"}`}
-              >
+              <p className={`text-xs font-semibold uppercase tracking-[0.2em] ${conImagen ? 'text-white/85' : 'text-acento'}`}>
                 {a.eslogan}
               </p>
             )}
-            <h1 className="font-titulos text-4xl leading-tight font-semibold sm:text-4xl">
-              {a.tituloPortada ?? a.nombre}
-            </h1>
+            <h1 className="font-titulos text-4xl leading-tight font-semibold">{a.tituloPortada ?? a.nombre}</h1>
             {a.textoPortada && (
-              <p
-                className={`max-w-xl text-base sm:text-lg ${conImagen ? "text-white/90" : "text-texto-suave"}`}
-              >
-                {a.textoPortada}
-              </p>
+              <p className={`max-w-xl text-base sm:text-lg ${conImagen ? 'text-white/90' : 'text-texto-suave'}`}>{a.textoPortada}</p>
             )}
             <div className="flex flex-wrap gap-3 pt-2">
               <Link

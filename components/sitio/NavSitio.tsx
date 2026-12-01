@@ -20,9 +20,10 @@ export function EnlacesNav({ pathname }: { pathname: string | null }) {
           <Link
             key={e.href}
             href={e.href}
-            className={`rounded-full px-3 py-1.5 text-sm transition-colors sm:px-4 ${
-              activo ? 'bg-primario-suave font-semibold text-primario-oscuro' : 'text-texto-suave hover:text-texto'
-            }`}
+            className={`rounded-full px-3 py-1.5 text-sm transition-colors sm:px-4 ${activo
+                ? 'bg-primario-suave font-semibold text-primario-oscuro'
+                : 'text-texto-suave hover:text-texto sobre-portada:text-white/90 sobre-portada:hover:text-white'
+              }`}
           >
             {e.texto}
           </Link>

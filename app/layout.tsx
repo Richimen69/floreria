@@ -22,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } as React.CSSProperties
 
   return (
-    <html lang="es-MX" className={`${titulos.variable} ${texto.variable}`} style={variables}>
+    <html lang="es-MX" suppressHydrationWarning className={`${titulos.variable} ${texto.variable}`} style={variables}>
       <body className="antialiased">{children}</body>
     </html>
   )

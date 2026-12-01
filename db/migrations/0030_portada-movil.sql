@@ -1,0 +1,1 @@
+ALTER TABLE "ajustes_sitio" ADD COLUMN "imagen_portada_movil_url" text;

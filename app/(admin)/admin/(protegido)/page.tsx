@@ -123,32 +123,54 @@ async function Contenido() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         {/* Entregas de hoy */}
         <Seccion
           titulo="Entregas de hoy por atender"
-          accion={<Link href="/admin/pedidos" className="text-sm font-medium text-primario hover:underline">Ver todos</Link>}
+          accion={
+            <Link href="/admin/pedidos" className="text-sm font-medium text-primario hover:underline">
+              Ver todos
+            </Link>
+          }
         >
           {entregasHoy.length === 0 ? (
-            <p className="py-6 text-center text-sm text-texto-suave">No hay entregas pendientes para hoy.</p>
+            <p className="py-6 text-center text-sm text-texto-suave">
+              No hay entregas pendientes para hoy.
+            </p>
           ) : (
             <ul className="-my-2 divide-y divide-borde">
               {entregasHoy.map((p) => (
                 <li key={p.id}>
-                  <Link href={`/admin/pedidos/${p.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
-                    <span className="w-24 shrink-0 text-sm font-semibold tabular-nums text-texto">{p.bloqueInicio}–{p.bloqueFin}</span>
+                  <Link
+                    href={`/admin/pedidos/${p.id}`}
+                    className="flex flex-col gap-2 py-3 hover:opacity-80 sm:flex-row sm:items-center sm:gap-3"
+                  >
+                    {/* Horario */}
+                    <span className="text-xs font-semibold tabular-nums text-texto-suave sm:w-24 sm:shrink-0 sm:text-sm sm:text-texto">
+                      {p.bloqueInicio}–{p.bloqueFin}
+                    </span>
+
+                    {/* Detalles */}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm text-texto">
                         <span className="font-mono font-semibold">{p.folio}</span> · {p.productos}
                       </p>
-                      <p className="truncate text-xs text-texto-suave">Para {p.destinatarioNombre} · {p.coloniaNombre}</p>
+                      <p className="truncate text-xs text-texto-suave">
+                        Para {p.destinatarioNombre} · {p.coloniaNombre}
+                      </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_TRABAJO[p.estadoTrabajo].clase}`}>
+
+                    {/* Badges de estado */}
+                    <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_TRABAJO[p.estadoTrabajo].clase}`}
+                      >
                         {ESTADOS_TRABAJO[p.estadoTrabajo].texto}
                       </span>
                       {p.estadoPago !== 'pagado' && (
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_PAGO[p.estadoPago].clase}`}>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_PAGO[p.estadoPago].clase}`}
+                        >
                           {ESTADOS_PAGO[p.estadoPago].texto}
                         </span>
                       )}
@@ -163,9 +185,13 @@ async function Contenido() {
         {/* Cupos */}
         <Seccion
           titulo="Cupos"
-          accion={<Link href="/admin/calendario" className="text-sm font-medium text-primario hover:underline">Calendario</Link>}
+          accion={
+            <Link href="/admin/calendario" className="text-sm font-medium text-primario hover:underline">
+              Calendario
+            </Link>
+          }
         >
-          <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-1">
             {dias.map((d, i) => (
               <div key={d.fecha} className="space-y-2">
                 <p className="text-sm font-semibold capitalize text-texto">
@@ -179,16 +205,25 @@ async function Contenido() {
                     const lleno = b.ocupados >= b.capacidad
                     return (
                       <div key={b.clave} className="space-y-1">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-texto">
+                        <div className="flex items-baseline justify-between gap-2 text-xs">
+                          <span className="truncate text-texto">
                             {b.inicio}–{b.fin}
-                            {b.motivo === 'Cerrado para hoy' && <span className="ml-1 text-texto-suave">(cerrado)</span>}
+                            {b.motivo === 'Cerrado para hoy' && (
+                              <span className="ml-1 text-texto-suave">(cerrado)</span>
+                            )}
                           </span>
-                          <span className={`tabular-nums ${lleno ? 'font-semibold text-red-700' : 'text-texto-suave'}`}>
+                          <span
+                            className={`shrink-0 tabular-nums ${lleno ? 'font-semibold text-red-700' : 'text-texto-suave'}`}
+                          >
                             {b.ocupados} / {b.capacidad}
                           </span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-fondo" role="progressbar" aria-valuenow={b.ocupados} aria-valuemax={b.capacidad}>
+                        <div
+                          className="h-2 overflow-hidden rounded-full bg-fondo"
+                          role="progressbar"
+                          aria-valuenow={b.ocupados}
+                          aria-valuemax={b.capacidad}
+                        >
                           <div
                             className={`h-full rounded-full ${lleno ? 'bg-red-600' : porcentaje >= 80 ? 'bg-amber-500' : 'bg-acento'}`}
                             style={{ width: `${porcentaje}%` }}

@@ -82,9 +82,12 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
     setSinGuardar(true);
   }
 
-  function alCambiarImagen(campo: "logoUrl" | "imagenPortadaUrl") {
+  function alCambiarImagen(campo: "logoUrl" | "imagenPortadaUrl" | "imagenPortadaMovilUrl") {
     return (url: string) => {
-      setVista((v) => ({ ...v, [campo]: url || null }));
+      // La vista previa de la derecha solo usa el logo y la portada de computadora
+      if (campo !== "imagenPortadaMovilUrl") {
+        setVista((v) => ({ ...v, [campo]: url || null }));
+      }
       setSinGuardar(true);
     };
   }
@@ -188,16 +191,25 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
               placeholder="Ej. Flores frescas para cada momento"
               ancho
             />
-            <div className="md:col-span-2">
+            <div className="grid gap-5 md:col-span-2 md:grid-cols-[2fr_1fr]">
               <SubirImagen
                 nombre="imagenPortadaUrl"
-                etiqueta="Imagen de portada"
+                etiqueta="Portada para computadora"
                 carpeta="portada"
                 forma="ancha"
                 valorInicial={ajustes.imagenPortadaUrl}
-                ayuda="Horizontal, idealmente 1600 × 900 px"
+                ayuda="Horizontal, de preferencia 1920 × 1080 px"
                 error={err("imagenPortadaUrl")}
                 onCambio={alCambiarImagen("imagenPortadaUrl")}
+              />
+              <SubirImagen
+                nombre="imagenPortadaMovilUrl"
+                etiqueta="Portada para celular (opcional)"
+                carpeta="portada"
+                valorInicial={ajustes.imagenPortadaMovilUrl}
+                ayuda="Vertical, de preferencia 1080 × 1350 px. Si no la subes, se usa la de computadora"
+                error={err("imagenPortadaMovilUrl")}
+                onCambio={alCambiarImagen("imagenPortadaMovilUrl")}
               />
             </div>
             <Campo

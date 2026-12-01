@@ -11,7 +11,7 @@ export function IconoCarrito() {
     <Link
       href="/carrito"
       aria-label={total > 0 ? `Carrito, ${total} artículo(s)` : "Carrito"}
-      className="relative flex h-10 w-10 items-center justify-center rounded-full border border-borde text-texto hover:border-primario hover:text-primario"
+      className="relative flex h-10 w-10 items-center justify-center rounded-full border border-borde text-texto transition-colors hover:border-primario hover:text-primario sobre-portada:border-white/60 sobre-portada:bg-white/10 sobre-portada:text-white sobre-portada:hover:bg-white/20"
     >
       <svg
         viewBox="0 0 24 24"

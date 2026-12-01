@@ -8,7 +8,13 @@
   --texto-sobre-marca: #ffffff;
   --texto-sobre-acento: #ffffff;
   --texto: #2b2420;
-  --alto-header: 5.5rem;
+  --alto-header: 4rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --alto-header: 5.5rem; /* 88 px en computadora */
+  }
 }
 
 @theme inline {
@@ -43,19 +49,38 @@ body {
   --animate-salto: salto 0.35s ease-out;
 
   @keyframes aparecer {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: none; }
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   @keyframes salto {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.25); }
+
+    0%,
+    100% {
+      transform: scale(1);
+    }
+
+    50% {
+      transform: scale(1.25);
+    }
   }
 }
 
 @utility sin-barra {
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: none;
+
+  /* Firefox */
   &::-webkit-scrollbar {
-    display: none; /* Chrome, Edge, Safari */
+    display: none;
+    /* Chrome, Edge, Safari */
   }
 }
+
+@custom-variant sobre-portada (html:is([data-portada-activa], :not([data-js]):has([data-portada])):not([data-bajo]) &);

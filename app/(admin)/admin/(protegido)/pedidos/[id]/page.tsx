@@ -1,22 +1,25 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
-import { EsqueletoFormulario } from '@/components/admin/EsqueletoFormulario'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
+import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
 import { fechaLarga } from '@/lib/fechas'
 import { LUGARES } from '@/lib/lugares'
 import { whatsappMexico } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { obtenerPedidoAdmin } from '@/server/consultas/pedidos-admin'
-import { AccionesPedido } from '@/components/admin/AccionesPedido'
+import { AccionesPedido } from '@/components/admin/pedidos/AccionesPedido'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO, DETALLES_MERCADO_PAGO } from '@/lib/pedidos'
 import { urlTemporalPrivada } from '@/lib/r2'
 import { MapaInteractivo } from '@/components/sitio/MapaInteractivo'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
-import { ResolverPagoMP } from '@/components/admin/ResolverPagoMP'
+import { ResolverPagoMP } from '@/components/admin/pedidos/ResolverPagoMP'
 import { ESTADOS_MERCADO_PAGO } from '@/lib/pedidos'
-import { SubirFactura } from '@/components/admin/SubirFactura'
+import { SubirFactura } from '@/components/admin/pedidos/SubirFactura'
 import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
+import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { CambiarFechaEntrega } from '@/components/admin/pedidos/CambiarFechaEntrega'
+import { ahoraEnAcapulco } from '@/server/calendario'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -45,7 +48,7 @@ async function Contenido({ params }: Props) {
     const { id } = await params
     const numero = Number(id)
     if (!Number.isInteger(numero)) notFound()
-
+    const ahora = await ahoraEnAcapulco()
     const p = await obtenerPedidoAdmin(numero)
     if (!p) notFound()
     const urlComprobante = p.comprobanteKey ? await urlTemporalPrivada(p.comprobanteKey) : null
@@ -67,6 +70,9 @@ async function Contenido({ params }: Props) {
                 <div className="space-y-5">
                     <Seccion titulo="Entrega">
                         <p className="text-base font-semibold capitalize text-texto">{fechaLarga(p.fechaEntrega)} · {p.bloqueInicio} a {p.bloqueFin}</p>
+                        {p.estadoTrabajo !== 'entregado' && p.estadoTrabajo !== 'cancelado' && (
+                            <CambiarFechaEntrega pedidoId={p.id} hoy={ahora.fecha} resaltar={p.estadoTrabajo === 'reprogramacion'} />
+                        )}
                         <div className="space-y-1 text-texto">
                             <p><span className="text-texto-suave">Recibe:</span> {p.destinatarioNombre} · {p.destinatarioTelefono}</p>
                             <p><span className="text-texto-suave">Dirección:</span> {p.calle}, {p.coloniaNombre}, C.P. {p.cp}</p>
@@ -128,6 +134,46 @@ async function Contenido({ params }: Props) {
                             🖨 Imprimir hoja de entrega
                         </a>
                     </Seccion>
+
+                    {(p.entregadoEn || p.intentoFallidoEn) && (
+                        <section className="space-y-4 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
+                            <h2 className="font-titulos text-lg font-semibold text-texto">Registro del repartidor</h2>
+
+                            {p.intentoFallidoEn && (
+                                <div className="space-y-2 rounded-xl border-2 border-red-200 bg-red-50 p-4 text-red-900">
+                                    <p className="font-semibold">
+                                        No entregado · {formatoFechaHora.format(p.intentoFallidoEn)}
+                                    </p>
+                                    <p>Motivo: {MOTIVOS_NO_ENTREGA[p.noEntregaMotivo ?? ''] ?? 'no especificado'}</p>
+                                    {p.noEntregaNota && <p>Nota: {p.noEntregaNota}</p>}
+                                    {p.estadoTrabajo === 'reprogramacion' && p.reprogramarHasta && (
+                                        <p className="font-semibold">El cliente puede elegir nueva fecha hasta el {fechaLarga(p.reprogramarHasta)}.</p>
+                                    )}
+                                    {p.noEntregaFotoKey && (
+                                        <a href={`/admin/pedidos/${p.id}/archivo?tipo=no-entrega`} target="_blank" rel="noopener noreferrer">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={`/admin/pedidos/${p.id}/archivo?tipo=no-entrega`} alt="Foto del intento de entrega" className="mt-1 max-h-60 rounded-lg object-cover" />
+                                        </a>
+                                    )}
+                                </div>
+                            )}
+
+                            {p.entregadoEn && (
+                                <div className="space-y-2 rounded-xl border-2 border-green-200 bg-green-50 p-4 text-green-900">
+                                    <p className="font-semibold">
+                                        Entregado · {formatoFechaHora.format(p.entregadoEn)}
+                                        {p.entregaRecibio && ` · recibió ${p.entregaRecibio}`}
+                                    </p>
+                                    {p.entregaFotoKey && (
+                                        <a href={`/admin/pedidos/${p.id}/archivo?tipo=entrega`} target="_blank" rel="noopener noreferrer">
+                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                            <img src={`/admin/pedidos/${p.id}/archivo?tipo=entrega`} alt="Foto de la entrega" className="mt-1 max-h-80 rounded-lg object-cover" />
+                                        </a>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    )}
 
                     <Seccion titulo="Productos">
                         <ul className="space-y-2">

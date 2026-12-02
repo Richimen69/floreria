@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { FormTemporada } from '@/components/admin/FormTemporada'
-import { EsqueletoFormulario } from '@/components/admin/EsqueletoFormulario'
+import { FormTemporada } from '@/components/admin/temporadas/FormTemporada'
+import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
 import { listarOpcionesComplemento } from '@/server/consultas/productos'
 import { obtenerTemporada } from '@/server/consultas/temporadas'
 

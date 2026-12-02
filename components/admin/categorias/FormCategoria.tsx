@@ -6,12 +6,12 @@ import {
   eliminarCategoria,
   guardarCategoria,
 } from "@/server/acciones/categorias";
-import { Campo, Seccion } from "@/components/admin/Formulario";
-import { SubirImagen } from "@/components/admin/SubirImagen";
+import { Campo, Seccion } from "@/components/admin/comun/Formulario";
+import { SubirImagen } from "@/components/admin/comun/SubirImagen";
 import { Boton } from "@/components/ui/Boton";
 import type { Categoria } from "@/db/schema";
 import type { EstadoFormulario } from "@/lib/validaciones/ajustes";
-import { EncabezadoPagina } from "@/components/admin/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: "" };
 

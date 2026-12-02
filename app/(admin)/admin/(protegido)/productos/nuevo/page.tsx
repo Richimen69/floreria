@@ -1,4 +1,4 @@
-import { FormProducto } from "@/components/admin/FormProducto";
+import { FormProducto } from "@/components/admin/productos/FormProducto";
 import { listarCategorias } from "@/server/consultas/categorias";
 import { listarOpcionesComplemento } from "@/server/consultas/productos";
 

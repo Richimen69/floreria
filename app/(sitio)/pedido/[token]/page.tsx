@@ -13,6 +13,11 @@ import { PagoTransferencia } from '@/components/sitio/PagoTransferencia'
 import { PagoMercadoPago } from '@/components/sitio/PagoMercadoPago'
 import { ESTADOS_PAGO } from '@/lib/pedidos'
 import { EsperarConfirmacion } from '@/components/sitio/EsperarConfirmacion'
+import { ReprogramarEntrega } from '@/components/sitio/ReprogramarEntrega'
+import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { enlaceWhatsapp } from '@/lib/whatsapp'
+import { opcionesReprogramacion } from '@/server/reprogramacion'
+import { SeguimientoPedido } from '@/components/sitio/SeguimientoPedido'
 
 export const metadata: Metadata = { title: 'Tu pedido', robots: { index: false, follow: false } }
 
@@ -29,16 +34,47 @@ async function Detalle({ params, searchParams }: Props) {
     const [p, ajustes] = await Promise.all([obtenerPedidoPorToken(token), obtenerAjustes()])
     if (!p) notFound()
 
+    const reprogramar =
+        p.estadoTrabajo === 'reprogramacion' && p.reprogramarHasta ? await opcionesReprogramacion(p.reprogramarHasta) : null
+    const whatsappReprogramar = enlaceWhatsapp(ajustes.whatsapp, `Hola, necesito reprogramar la entrega de mi pedido ${p.folio}.`)
+
     const pago = ESTADOS_PAGO[p.estadoPago]
     const esMercadoPago = p.metodoPago === 'mercadopago'
 
     return (
         <div className="mx-auto max-w-2xl space-y-6 px-4 pt-8 sm:px-6 sm:pt-12">
+            <SeguimientoPedido estadoTrabajo={p.estadoTrabajo} estadoPago={p.estadoPago} entregadoEn={p.entregadoEn} />
             <div className="text-center">
                 <p className="text-sm text-texto-suave">Pedido</p>
                 <h1 className="font-titulos text-4xl font-semibold tracking-wide text-texto">{p.folio}</h1>
                 <span className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${pago.clase}`}>{pago.texto}</span>
             </div>
+
+            {p.estadoTrabajo === 'reprogramacion' && (
+                <section className="space-y-4 rounded-tarjeta border-2 border-red-300 bg-red-50 p-5">
+                    <div>
+                        <h2 className="font-titulos text-xl font-semibold text-red-900">No pudimos entregar tu pedido</h2>
+                        <p className="mt-1 text-sm text-red-900">
+                            Motivo: {MOTIVOS_NO_ENTREGA[p.noEntregaMotivo ?? ''] ?? 'no especificado'}
+                            {p.noEntregaNota && ` · ${p.noEntregaNota}`}
+                        </p>
+                        <p className="mt-1 text-sm text-red-900">Elige una nueva fecha y franja; la nueva entrega no tiene costo.</p>
+                    </div>
+
+                    {reprogramar && !reprogramar.vencido ? (
+                        <ReprogramarEntrega token={p.token} fechas={reprogramar.fechas} hoy={reprogramar.hoy} />
+                    ) : (
+                        <div className="space-y-3 text-sm text-red-900">
+                            <p>El plazo para reprogramar en línea ya venció. Escríbenos y lo resolvemos contigo.</p>
+                            {whatsappReprogramar && (
+                                <a href={whatsappReprogramar} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full bg-primario px-4 py-2 font-semibold text-sobre-primario">
+                                    Escribir por WhatsApp
+                                </a>
+                            )}
+                        </div>
+                    )}
+                </section>
+            )}
 
             {/* ───────── Pago por transferencia ───────── */}
             {p.estadoPago === 'pendiente' && p.metodoPago === 'transferencia' && p.pagoVenceEn && ajustes.clabe && (

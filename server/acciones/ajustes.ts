@@ -5,6 +5,7 @@ import { updateTag } from 'next/cache'
 import { z } from 'zod'
 import { db } from '@/db'
 import { ajustesSitio } from '@/db/schema'
+import { cifrarPin } from '@/lib/entregas'
 import { requireAdmin } from '@/lib/permisos'
 import { esquemaAjustes, type EstadoFormulario } from '@/lib/validaciones/ajustes'
 
@@ -15,7 +16,6 @@ export async function guardarAjustes(
   await requireAdmin()
 
   const resultado = esquemaAjustes.safeParse(Object.fromEntries(formData))
-
   if (!resultado.success) {
     return {
       ok: false,
@@ -24,8 +24,17 @@ export async function guardarAjustes(
     }
   }
 
-  await db.update(ajustesSitio).set(resultado.data).where(eq(ajustesSitio.id, 1))
-  updateTag('ajustes')
+  // El PIN no se guarda tal cual: se cifra, y si viene vacío se conserva el anterior
+  const { pinRepartidores, ...datos } = resultado.data
 
+  await db
+    .update(ajustesSitio)
+    .set({
+      ...datos,
+      ...(pinRepartidores ? { pinRepartidoresHash: cifrarPin(pinRepartidores) } : {}),
+    })
+    .where(eq(ajustesSitio.id, 1))
+
+  updateTag('ajustes')
   return { ok: true, mensaje: 'Cambios guardados' }
 }

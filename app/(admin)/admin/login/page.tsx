@@ -1,4 +1,4 @@
-import { FormLogin } from '@/components/admin/FormLogin'
+import { FormLogin } from '@/components/admin/comun/FormLogin'
 
 export default function LoginPage() {
   return (

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { EtiquetasProducto } from '@/components/admin/EtiquetasProducto'
+import { EtiquetasProducto } from '@/components/admin/productos/EtiquetasProducto'
 import { fechaCorta } from '@/lib/fechas'
 import { formatearPrecio } from '@/lib/utils'
 import type { FilaProductoAdmin } from '@/server/consultas/productos'

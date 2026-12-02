@@ -2,8 +2,8 @@
 
 import { startTransition, useActionState } from 'react'
 import { guardarInsumo } from '@/server/acciones/inventario'
-import { Campo, Seccion } from '@/components/admin/Formulario'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { Campo, Seccion } from '@/components/admin/comun/Formulario'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'
 import { Ayuda, Etiqueta, claseInput } from '@/components/ui/Campo'
 import { UNIDADES } from '@/lib/inventario'

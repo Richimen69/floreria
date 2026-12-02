@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { EsqueletoFormulario } from '@/components/admin/EsqueletoFormulario'
-import { FormPaginaLegal } from '@/components/admin/FormPaginaLegal'
+import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
+import { FormPaginaLegal } from '@/components/admin/legales/FormPaginaLegal'
 import { PAGINAS_LEGALES, esSlugLegal } from '@/lib/legales'
 import { obtenerPaginaLegal } from '@/server/consultas/legales'
 

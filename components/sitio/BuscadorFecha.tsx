@@ -43,13 +43,12 @@ export function BuscadorFecha({ fecha, hoy, maxima }: Props) {
       </div>
       <button
         type="submit"
-        disabled={!valor}
-        className="rounded-full bg-primario px-8 py-3 text-sm font-semibold text-sobre-primario hover:bg-primario-oscuro disabled:opacity-50"
+        className="rounded-full bg-primario px-8 py-3 text-sm font-semibold text-sobre-primario hover:bg-primario-oscuro disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed transition-colors"
       >
         Ver disponibles
       </button>
       {fecha && (
-        <button type="button" onClick={quitar} className="text-sm font-medium text-texto-suave hover:text-primario">
+        <button type="button" onClick={quitar} className="text-sm font-medium text-texto-suave hover:text-primario cursor-pointer">
           Ver todo
         </button>
       )}

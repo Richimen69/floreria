@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { BotonImprimir } from '@/components/admin/BotonImprimir'
+import { BotonImprimir } from '@/components/admin/comun/BotonImprimir'
 import { faltante, formatearCantidad } from '@/lib/inventario'
 import { fechaLarga } from '@/lib/fechas'
 import { ahoraEnAcapulco } from '@/server/calendario'

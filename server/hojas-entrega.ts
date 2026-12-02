@@ -28,23 +28,24 @@ const formatoImpresion = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium',
 
 export async function datosHojaEntrega(p: Pedido, a: Ajustes): Promise<DatosHoja> {
   const lugar = LUGARES[p.tipoLugar]
+  const qrEntrega = await QRCode.toDataURL(`${process.env.SITIO_URL}/entrega/${p.tokenEntrega}`, { margin: 1, width: 280 })
   const textoLugar =
     p.tipoLugar === 'casa'
       ? null
       : [
-          `${lugar.texto}: ${p.nombreLugar ?? ''}`,
-          p.detalleLugar,
-          p.relacionLugar ? lugar.relaciones?.[p.relacionLugar] : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
+        `${lugar.texto}: ${p.nombreLugar ?? ''}`,
+        p.detalleLugar,
+        p.relacionLugar ? lugar.relaciones?.[p.relacionLugar] : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
 
   const qr =
     p.entregaLatitud != null && p.entregaLongitud != null
       ? await QRCode.toDataURL(`https://www.google.com/maps/dir/?api=1&destination=${p.entregaLatitud},${p.entregaLongitud}`, {
-          margin: 1,
-          width: 240,
-        })
+        margin: 1,
+        width: 240,
+      })
       : null
 
   const productos = await Promise.all(
@@ -78,6 +79,7 @@ export async function datosHojaEntrega(p: Pedido, a: Ajustes): Promise<DatosHoja
     notas: p.notas,
     productos,
     qr,
+    qrEntrega,
     floreria: { nombre: a.nombre, telefonos },
     impresoEn: formatoImpresion.format(new Date()),
   }

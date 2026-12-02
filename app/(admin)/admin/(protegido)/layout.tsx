@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Sidebar } from "@/components/admin/Sidebar";
+import { Sidebar } from "@/components/admin/comun/Sidebar";
 import { requireAdmin } from "@/lib/permisos";
 import { obtenerAjustes } from "@/server/consultas/ajustes";
 

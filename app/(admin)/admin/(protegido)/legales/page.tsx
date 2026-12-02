@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { listarPaginasLegales } from '@/server/consultas/legales'
 
 const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' })

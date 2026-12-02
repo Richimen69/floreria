@@ -2,13 +2,13 @@
 
 import { startTransition, useActionState, useState } from 'react'
 import { guardarHorarioSemanal } from '@/server/acciones/calendario'
-import { EditorBloques, conUid, sinUid, type BloqueEditable } from '@/components/admin/EditorBloques'
+import { EditorBloques, conUid, sinUid, type BloqueEditable } from '@/components/admin/calendario/EditorBloques'
 import { Boton } from '@/components/ui/Boton'
 import { Etiqueta, claseInput } from '@/components/ui/Campo'
 import { DIAS } from '@/lib/validaciones/calendario'
 import type { BloqueConfig } from '@/lib/calendario'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
-import { AvisoPedidosAfectados } from '@/components/admin/AvisoPedidosAfectados'
+import { AvisoPedidosAfectados } from '@/components/admin/calendario/AvisoPedidosAfectados'
 
 
 const ORDEN_DIAS = [1, 2, 3, 4, 5, 6, 0] // de lunes a domingo

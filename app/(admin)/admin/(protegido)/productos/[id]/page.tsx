@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { FormProducto } from "@/components/admin/FormProducto";
-import { EsqueletoFormulario } from "@/components/admin/EsqueletoFormulario";
+import { FormProducto } from "@/components/admin/productos/FormProducto";
+import { EsqueletoFormulario } from "@/components/admin/comun/EsqueletoFormulario";
 import { listarCategorias } from "@/server/consultas/categorias";
 import { obtenerProducto } from "@/server/consultas/productos";
 import { listarOpcionesComplemento } from "@/server/consultas/productos";

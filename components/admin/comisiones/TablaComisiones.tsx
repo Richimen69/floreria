@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { DesmarcarComision } from '@/components/admin/BotonesComision'
+import { DesmarcarComision } from '@/components/admin/comisiones/BotonesComision'
 import { formatearPrecio } from '@/lib/utils'
 import { marcarComisionesPagadasPorPedido } from '@/server/acciones/comisiones'
 

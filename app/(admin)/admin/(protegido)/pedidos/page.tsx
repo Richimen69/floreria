@@ -1,7 +1,7 @@
 import Form from 'next/form'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { claseInput } from '@/components/ui/Campo'
 import { fechaLarga, sumarDias } from '@/lib/fechas'
 import { LUGARES } from '@/lib/lugares'

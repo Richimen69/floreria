@@ -3,21 +3,21 @@
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
 import { eliminarProducto, guardarProducto } from "@/server/acciones/productos";
-import { Campo, Seccion } from "@/components/admin/Formulario";
-import { GaleriaImagenes } from "@/components/admin/GaleriaImagenes";
+import { Campo, Seccion } from "@/components/admin/comun/Formulario";
+import { GaleriaImagenes } from "@/components/admin/productos/GaleriaImagenes";
 import { Boton } from "@/components/ui/Boton";
 import { Ayuda, Etiqueta, claseInput } from "@/components/ui/Campo";
 import { centavosATexto } from "@/lib/utils";
 import type { Categoria, Producto } from "@/db/schema";
 import type { EstadoFormulario } from "@/lib/validaciones/ajustes";
-import { SubirVideo } from '@/components/admin/SubirVideo'
+import { SubirVideo } from '@/components/admin/productos/SubirVideo'
 import { useState } from "react";
 import {
   SelectorComplementos,
   type OpcionComplemento,
-} from "@/components/admin/SelectorComplementos";
+} from "@/components/admin/productos/SelectorComplementos";
 import type { ProductoAdmin } from "@/server/consultas/productos";
-import { EncabezadoPagina } from "@/components/admin/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: "" };
 

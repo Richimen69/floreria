@@ -47,3 +47,13 @@ export async function pagosMercadoPagoPorRevisar() {
     .where(eq(pedidos.pagoTardio, true))
     .orderBy(asc(pedidos.id))
 }
+
+// Pedidos que el repartidor no pudo entregar y esperan nueva fecha
+export async function pedidosPorReprogramar(hoy: string) {
+  const filas = await db
+    .select({ id: pedidos.id, folio: pedidos.folio, hasta: pedidos.reprogramarHasta })
+    .from(pedidos)
+    .where(eq(pedidos.estadoTrabajo, 'reprogramacion'))
+    .orderBy(asc(pedidos.reprogramarHasta))
+  return filas.map((f) => ({ ...f, vencido: !f.hasta || f.hasta < hoy }))
+}

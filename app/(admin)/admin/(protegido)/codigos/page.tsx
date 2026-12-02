@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { formatearPrecio } from '@/lib/utils'
 import { listarCodigos } from '@/server/consultas/codigos'
 

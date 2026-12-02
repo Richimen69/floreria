@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { fechaLarga } from '@/lib/fechas'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco, proximosDias } from '@/server/calendario'
 import { listarPedidosAdmin } from '@/server/consultas/pedidos-admin'
-import { alertasCatalogo, indicadoresPedidos, pagosMercadoPagoPorRevisar } from '@/server/consultas/resumen'
+import { alertasCatalogo, indicadoresPedidos, pagosMercadoPagoPorRevisar, pedidosPorReprogramar } from '@/server/consultas/resumen'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
 
 function Indicador({ titulo, valor, detalle, href, tono = 'normal' }: {
@@ -45,17 +45,19 @@ async function Contenido() {
   const ahora = await ahoraEnAcapulco()
   await vencerPedidosExpirados()
 
-  const [indicadores, alertas, dias, porAtender, pagosRevisar] = await Promise.all([
+  const [indicadores, alertas, dias, porAtender, pagosRevisar, reprogramar] = await Promise.all([
     indicadoresPedidos(ahora.fecha),
     alertasCatalogo(),
     proximosDias(2),
     listarPedidosAdmin({ filtro: 'por-atender', q: '' }),
     pagosMercadoPagoPorRevisar(),
+    pedidosPorReprogramar(ahora.fecha),
   ])
   const entregasHoy = porAtender.filter((p) => p.fechaEntrega === ahora.fecha)
 
   const hayAlertas =
-    alertas.agotados + alertas.sinExistencias + alertas.insumosBajos + indicadores.reembolsos + indicadores.porRevisar + indicadores.facturasPendientes + pagosRevisar.length > 0
+    alertas.agotados + alertas.sinExistencias + alertas.insumosBajos + indicadores.reembolsos + indicadores.porRevisar +
+    indicadores.facturasPendientes + pagosRevisar.length + reprogramar.length > 0
 
   return (
     <div className="space-y-6">
@@ -105,6 +107,16 @@ async function Contenido() {
               {indicadores.facturasPendientes} factura(s) por emitir
             </Link>
           )}
+          {reprogramar.map((r) => (
+            <Link
+              key={r.id}
+              href={`/admin/pedidos/${r.id}`}
+              className={`rounded-full px-3 py-1.5 text-sm font-semibold ${r.vencido ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-red-50 text-red-800 hover:bg-red-100'
+                }`}
+            >
+              {r.vencido ? `Llamar al cliente: ${r.folio} sin reprogramar` : `${r.folio} por reprogramar`}
+            </Link>
+          ))}
           {alertas.agotados > 0 && (
             <Link href="/admin/productos?estado=agotados" className={claseAlerta}>
               {alertas.agotados} producto(s) agotados hoy

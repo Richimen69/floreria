@@ -2,14 +2,14 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { guardarAjustes } from "@/server/acciones/ajustes";
-import { SubirImagen } from "@/components/admin/SubirImagen";
-import { VistaPrevia, type Vista } from "@/components/admin/VistaPrevia";
+import { SubirImagen } from "@/components/admin/comun/SubirImagen";
+import { VistaPrevia, type Vista } from "@/components/admin/ajustes/VistaPrevia";
 import { Boton } from "@/components/ui/Boton";
 import { Ayuda, Etiqueta, claseInput } from "@/components/ui/Campo";
 import type { AjustesSitio } from "@/db/schema";
 import type { EstadoFormulario } from "@/lib/validaciones/ajustes";
-import { Campo, Seccion } from "@/components/admin/Formulario";
-import { EncabezadoPagina } from "@/components/admin/EncabezadoPagina";
+import { Campo, Seccion } from "@/components/admin/comun/Formulario";
+import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: "" };
 
@@ -352,6 +352,26 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
               placeholder="Ej. La factura se solicita al momento de la compra y se envía a tu correo en un plazo de 72 horas hábiles."
               ayuda="Se muestra al cliente junto al formulario. Confirma el plazo con tu contador"
             />
+          </Seccion>
+
+          <Seccion titulo="Repartidores" descripcion="Para registrar entregas escaneando el QR de la hoja.">
+            <div className="space-y-1.5">
+              <Etiqueta htmlFor="pinRepartidores">PIN de repartidores</Etiqueta>
+              <input
+                id="pinRepartidores"
+                name="pinRepartidores"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={6}
+                placeholder={ajustes.pinRepartidoresHash ? '••••  (déjalo vacío para no cambiarlo)' : '4 a 6 números'}
+                className={claseInput}
+              />
+              <Ayuda
+                error={err('pinRepartidores')}
+                texto={ajustes.pinRepartidoresHash ? 'Hay un PIN configurado. Escribe uno nuevo solo si quieres cambiarlo' : 'Sin PIN, los repartidores no podrán registrar entregas'}
+              />
+            </div>
           </Seccion>
 
           <Seccion

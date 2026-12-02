@@ -1,8 +1,8 @@
 'use client'
 
 import { startTransition, useActionState, useState } from 'react'
-import { Campo, Seccion } from '@/components/admin/Formulario'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { Campo, Seccion } from '@/components/admin/comun/Formulario'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'
 import type { CodigoDescuento } from '@/db/schema'
 import { centavosATexto } from '@/lib/utils'

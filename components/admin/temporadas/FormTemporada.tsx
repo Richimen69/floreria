@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { startTransition, useActionState, useState } from 'react'
 import { duplicarTemporada, eliminarTemporada, guardarTemporada } from '@/server/acciones/temporadas'
-import { Campo, Seccion } from '@/components/admin/Formulario'
+import { Campo, Seccion } from '@/components/admin/comun/Formulario'
 import { Boton } from '@/components/ui/Boton'
 import { Ayuda, Etiqueta, claseInput } from '@/components/ui/Campo'
 import { centavosATexto, formatearPrecio } from '@/lib/utils'
@@ -11,7 +11,7 @@ import { redondear } from '@/lib/precios'
 import { REDONDEOS } from '@/lib/validaciones/temporada'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
 import type { TemporadaAdmin } from '@/server/consultas/temporadas'
-import type { OpcionComplemento } from '@/components/admin/SelectorComplementos'
+import type { OpcionComplemento } from '@/components/admin/productos/SelectorComplementos'
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: '' }
 

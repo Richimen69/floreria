@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { listarTemporadas } from "@/server/consultas/temporadas";
 import { fechaCorta } from "@/lib/fechas";
-import { EncabezadoPagina } from "@/components/admin/EncabezadoPagina";
+import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 
 export default async function TemporadasPage() {
   const lista = await listarTemporadas();

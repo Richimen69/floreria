@@ -1,20 +1,20 @@
 export const ESTADOS_TRABAJO = {
-    nuevo: { texto: 'Nuevo', clase: 'bg-primario-suave text-primario-oscuro' },
-    preparando: { texto: 'Preparando', clase: 'bg-amber-50 text-amber-900' },
-    listo: { texto: 'Listo', clase: 'bg-acento-suave text-acento' },
-    en_camino: { texto: 'En camino', clase: 'bg-blue-50 text-blue-800' },
-    entregado: { texto: 'Entregado', clase: 'bg-green-50 text-green-800' },
-    cancelado: { texto: 'Cancelado', clase: 'bg-fondo text-texto-suave line-through' },
+    pendiente: { texto: 'Pendiente', clase: 'bg-amber-400 text-amber-950' },
+    proceso: { texto: 'Proceso', clase: 'bg-blue-600 text-white' },
+    en_ruta: { texto: 'En ruta', clase: 'bg-violet-600 text-white' },
+    reprogramacion: { texto: 'Reprogramación', clase: 'bg-red-600 text-white' },
+    entregado: { texto: 'Entregado', clase: 'bg-green-600 text-white' },
+    cancelado: { texto: 'Cancelado', clase: 'bg-gray-500 text-white line-through' },
 } as const
 
 export const ESTADOS_PAGO = {
-    pendiente: { texto: 'Pendiente de pago', clase: 'bg-amber-50 text-amber-900' },
-    en_revision: { texto: 'Comprobante en revisión', clase: 'bg-blue-50 text-blue-800' },
-    pagado: { texto: 'Pagado', clase: 'bg-green-50 text-green-800' },
-    rechazado: { texto: 'Pago rechazado', clase: 'bg-red-50 text-red-800' },
-    vencido: { texto: 'Plazo vencido', clase: 'bg-fondo text-texto-suave' },
-    cancelado: { texto: 'Cancelado', clase: 'bg-fondo text-texto-suave' },
-    reembolsado: { texto: 'Reembolsado', clase: 'bg-fondo text-texto-suave' },
+    pendiente: { texto: 'Pendiente de pago', clase: 'bg-orange-500 text-white' },
+    en_revision: { texto: 'Comprobante en revisión', clase: 'bg-sky-600 text-white' },
+    pagado: { texto: 'Pagado', clase: 'bg-emerald-600 text-white' },
+    rechazado: { texto: 'Pago rechazado', clase: 'bg-red-600 text-white' },
+    vencido: { texto: 'Plazo vencido', clase: 'bg-gray-500 text-white' },
+    cancelado: { texto: 'Cancelado', clase: 'bg-gray-500 text-white' },
+    reembolsado: { texto: 'Reembolsado', clase: 'bg-slate-600 text-white' },
 } as const
 
 export const DETALLES_MERCADO_PAGO: Record<string, string> = {
@@ -63,11 +63,12 @@ export function whatsappMexico(telefono: string | null, mensaje?: string) {
 
 type EstadoActual = { estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo; metodoPago?: string }
 // Hacia dónde puede moverse cada estado (cancelar es una acción aparte)
+// Hacia dónde puede moverse cada estado (cancelar es una acción aparte)
 export const FLUJO_TRABAJO: Record<EstadoTrabajo, EstadoTrabajo[]> = {
-    nuevo: ['preparando'],
-    preparando: ['listo', 'nuevo'],
-    listo: ['en_camino', 'preparando'],
-    en_camino: ['entregado', 'listo'],
+    pendiente: ['proceso'],
+    proceso: ['en_ruta', 'pendiente'],
+    en_ruta: ['entregado', 'reprogramacion', 'proceso'],
+    reprogramacion: ['proceso', 'en_ruta'], // normalmente regresa a Proceso cuando el cliente elige nueva fecha
     entregado: [],
     cancelado: [],
 }
@@ -82,7 +83,8 @@ export const FLUJO_PAGO: Record<EstadoPago, EstadoPago[]> = {
     reembolsado: [],
 }
 
-const ORDEN_TRABAJO: EstadoTrabajo[] = ['nuevo', 'preparando', 'listo', 'en_camino', 'entregado']
+const ORDEN_TRABAJO: EstadoTrabajo[] = ['pendiente', 'proceso', 'en_ruta', 'reprogramacion', 'entregado']
+
 
 export function esRetroceso(de: EstadoTrabajo, a: EstadoTrabajo) {
     return ORDEN_TRABAJO.indexOf(a) < ORDEN_TRABAJO.indexOf(de)
@@ -100,7 +102,7 @@ export function revisarCambio(p: EstadoActual, tipo: 'pago' | 'trabajo', destino
         if (!FLUJO_TRABAJO[p.estadoTrabajo].includes(a)) {
             return `No se puede pasar de “${ESTADOS_TRABAJO[p.estadoTrabajo].texto}” a “${ESTADOS_TRABAJO[a]?.texto ?? a}”`
         }
-        if (a !== 'nuevo' && p.estadoPago !== 'pagado') return 'Primero registra el pago del pedido'
+        if (a !== 'pendiente' && p.estadoPago !== 'pagado') return 'Primero registra el pago del pedido'
         return null
     }
 

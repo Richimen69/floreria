@@ -85,7 +85,12 @@ export const esquemaAjustes = z.object({
   direccion: opcional(300),
   mapaUrl: urlOpcional,
   horario: opcional(300),
-
+  pinRepartidores: z
+    .string()
+    .trim()
+    .optional()
+    .refine((v) => !v || /^\d{4,6}$/.test(v), 'El PIN debe tener de 4 a 6 números')
+    .transform((v) => (v ? v : null)),
   facebookUrl: urlOpcional,
   instagramUrl: urlOpcional,
   tiktokUrl: urlOpcional,

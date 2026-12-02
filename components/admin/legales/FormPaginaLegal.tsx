@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from 'react'
 import { ContenidoLegal } from '@/components/ContenidoLegal'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'
 import { Ayuda, Etiqueta, claseInput } from '@/components/ui/Campo'
 import { guardarPaginaLegal } from '@/server/acciones/legales'

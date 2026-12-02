@@ -48,6 +48,7 @@ export const ajustesSitio = pgTable(
     facturacionActiva: boolean('facturacion_activa').notNull().default(false),
     constanciaObligatoria: boolean('constancia_obligatoria').notNull().default(false),
     avisoFacturacion: text('aviso_facturacion'),
+    pinRepartidoresHash: text('pin_repartidores_hash'),
 
     // Redes
     facebookUrl: text("facebook_url"),

@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { EsqueletoFormulario } from '@/components/admin/EsqueletoFormulario'
-import { FormCodigo } from '@/components/admin/FormCodigo'
+import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
+import { FormCodigo } from '@/components/admin/codigos/FormCodigo'
 import { obtenerCodigo } from '@/server/consultas/codigos'
 
 type Props = { params: Promise<{ id: string }> }

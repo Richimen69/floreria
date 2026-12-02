@@ -1,7 +1,8 @@
-import { FormAjustes } from '@/components/admin/FormAjustes'
+import { FormAjustes } from '@/components/admin/ajustes/FormAjustes'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
 
 export default async function AjustesPage() {
   const ajustes = await obtenerAjustes()
-  return <FormAjustes ajustes={ajustes} />
+  const { pinRepartidoresHash, ...resto } = ajustes
+  return <FormAjustes ajustes={{ ...resto, pinRepartidoresHash: pinRepartidoresHash ? 'configurado' : null }} />
 }

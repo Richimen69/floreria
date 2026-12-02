@@ -7,7 +7,7 @@ import { codigosDescuento } from './codigos'
 export const estadoPago = pgEnum('estado_pago', [
     'pendiente', 'en_revision', 'pagado', 'rechazado', 'vencido', 'cancelado', 'reembolsado',
 ])
-export const estadoTrabajo = pgEnum('estado_trabajo', ['nuevo', 'preparando', 'listo', 'en_camino', 'entregado', 'cancelado'])
+export const estadoTrabajo = pgEnum('estado_trabajo', ['pendiente', 'proceso', 'en_ruta', 'reprogramacion', 'entregado', 'cancelado'])
 export const origenPedido = pgEnum('origen_pedido', ['web', 'whatsapp', 'telefono', 'redes', 'tienda'])
 export const tipoEntrega = pgEnum('tipo_entrega', ['envio', 'recoger'])
 export const tipoLugar = pgEnum('tipo_lugar', ['casa', 'hotel', 'oficina', 'hospital', 'funeraria'])
@@ -24,7 +24,7 @@ export const pedidos = pgTable(
         token: uuid('token').notNull().unique().defaultRandom(), // enlace privado para el cliente
         origen: origenPedido('origen').notNull().default('web'),
         estadoPago: estadoPago('estado_pago').notNull().default('pendiente'),
-        estadoTrabajo: estadoTrabajo('estado_trabajo').notNull().default('nuevo'),
+        estadoTrabajo: estadoTrabajo('estado_trabajo').notNull().default('pendiente'),
         metodoPago: metodoPago('metodo_pago').notNull().default('transferencia'),
         pagoVenceEn: timestamp('pago_vence_en', { withTimezone: true }), // límite para subir el comprobante
         mpPreferenciaId: text('mp_preferencia_id'), // el "enlace de pago" creado en Mercado Pago
@@ -102,6 +102,18 @@ export const pedidos = pgTable(
         descuentoCentavos: integer('descuento_centavos').notNull().default(0),
         comisionCentavos: integer('comision_centavos').notNull().default(0),
         comisionPagadaEn: timestamp('comision_pagada_en', { withTimezone: true }),
+
+        // Entrega registrada por el repartidor
+        tokenEntrega: uuid('token_entrega').notNull().defaultRandom().unique(), // lo lleva el QR de la hoja
+        entregadoEn: timestamp('entregado_en', { withTimezone: true }),
+        entregaFotoKey: text('entrega_foto_key'), // foto de evidencia en el bucket privado
+        entregaRecibio: text('entrega_recibio'), // nombre de quien recibió (opcional)
+        // Intento fallido
+        noEntregaMotivo: text('no_entrega_motivo'),
+        noEntregaNota: text('no_entrega_nota'),
+        noEntregaFotoKey: text('no_entrega_foto_key'),
+        intentoFallidoEn: timestamp('intento_fallido_en', { withTimezone: true }),
+        reprogramarHasta: date('reprogramar_hasta'), // última fecha que el cliente puede elegir
 
         creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
         actualizadoEn: timestamp('actualizado_en', { withTimezone: true })

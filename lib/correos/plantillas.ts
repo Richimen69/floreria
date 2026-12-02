@@ -237,3 +237,32 @@ export function facturaEmitida(m: Marca, ped: PedidoCorreo) {
     texto: `Tu factura del pedido ${ped.folio} está lista. Descárgala en: ${url}`,
   }
 }
+
+export function pedidoNoEntregado(m: Marca, ped: PedidoCorreo, motivo: string, hastaTexto: string) {
+  const url = `${m.sitioUrl}/pedido/${ped.token}`
+  return {
+    asunto: `No pudimos entregar tu pedido ${ped.folio}`,
+    html: plantilla(
+      m,
+      'No pudimos entregar tu pedido',
+      p(`Intentamos entregar tu pedido <strong>${escapar(ped.folio)}</strong>, pero no fue posible: <strong>${escapar(motivo)}</strong>.`) +
+        p(`Elige una nueva fecha y franja de entrega, <strong>sin costo</strong>, a más tardar el ${escapar(hastaTexto)}.`) +
+        boton(url, 'Elegir nueva fecha', m.color),
+    ),
+    texto: `No pudimos entregar tu pedido ${ped.folio} (${motivo}). Elige una nueva fecha, sin costo, a más tardar el ${hastaTexto}: ${url}`,
+  }
+}
+
+export function cambioFechaEntrega(m: Marca, ped: PedidoCorreo) {
+  const url = `${m.sitioUrl}/pedido/${ped.token}`
+  return {
+    asunto: `Nueva fecha de entrega · ${ped.folio}`,
+    html: plantilla(
+      m,
+      'Cambiamos la fecha de tu entrega',
+      p(`Tu pedido <strong>${escapar(ped.folio)}</strong> se entregará el <strong>${escapar(ped.fechaTexto)}</strong>, entre ${escapar(ped.bloque)}.`) +
+        boton(url, 'Ver mi pedido', m.color),
+    ),
+    texto: `Tu pedido ${ped.folio} se entregará el ${ped.fechaTexto}, entre ${ped.bloque}. Detalles: ${url}`,
+  }
+}

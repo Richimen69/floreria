@@ -13,11 +13,15 @@ import {
   pedidoEntregado,
   pedidoRecibidoMercadoPago,
   facturaEmitida,
+  pedidoNoEntregado,
+  cambioFechaEntrega,
   type Marca,
   type PedidoCorreo,
 } from '@/lib/correos/plantillas'
 import { fechaLarga } from '@/lib/fechas'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+
 
 
 const SITIO = process.env.SITIO_URL ?? 'http://localhost:3000'
@@ -108,13 +112,13 @@ async function primeraVezEn(id: number, estado: string) {
   return veces === 1
 }
 
-export async function notificarAvanceTrabajo(id: number, estado: 'en_camino' | 'entregado') {
+export async function notificarAvanceTrabajo(id: number, estado: 'en_ruta' | 'entregado') {
   if (!(await primeraVezEn(id, estado))) return
 
   const d = await cargar(id)
   if (!d?.p.compradorEmail) return
 
-  const correo = estado === 'en_camino' ? pedidoEnCamino(d.marca, d.pedido) : pedidoEntregado(d.marca, d.pedido)
+  const correo = estado === 'en_ruta' ? pedidoEnCamino(d.marca, d.pedido) : pedidoEntregado(d.marca, d.pedido)
   await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...correo })
 }
 
@@ -128,4 +132,22 @@ export async function notificarFacturaEmitida(id: number) {
   const destino = d?.p.facturaCorreo ?? d?.p.compradorEmail
   if (!d || !destino) return
   await enviarCorreo({ para: destino, responderA: d.a.email, ...facturaEmitida(d.marca, d.pedido) })
+}
+
+export async function notificarNoEntregado(id: number) {
+  const d = await cargar(id)
+  if (!d) return
+  const motivo = MOTIVOS_NO_ENTREGA[d.p.noEntregaMotivo ?? ''] ?? 'no especificado'
+  const hasta = d.p.reprogramarHasta ? fechaLarga(d.p.reprogramarHasta) : 'los próximos días'
+
+  if (d.p.compradorEmail) {
+    await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...pedidoNoEntregado(d.marca, d.pedido, motivo, hasta) })
+  }
+  await avisarFloreria(id, `No entregado: ${motivo}`)
+}
+
+export async function notificarCambioFecha(id: number) {
+  const d = await cargar(id)
+  if (!d?.p.compradorEmail) return
+  await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...cambioFechaEntrega(d.marca, d.pedido) })
 }

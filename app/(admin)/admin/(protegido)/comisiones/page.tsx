@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { fechaCorta } from '@/lib/fechas'
 import { whatsappMexico } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco } from '@/server/calendario'
 import { comisionesDelMes, type EstadoComision } from '@/server/consultas/comisiones'
-import { TablaComisiones } from '@/components/admin/TablaComisiones'
+import { TablaComisiones } from '@/components/admin/comisiones/TablaComisiones'
 
 type Props = { searchParams: Promise<{ mes?: string }> }
 

@@ -16,6 +16,7 @@ export type DatosHoja = {
   qr: string | null
   floreria: { nombre: string; telefonos: string }
   impresoEn: string
+  qrEntrega: string
 }
 
 const s = StyleSheet.create({
@@ -48,6 +49,8 @@ const s = StyleSheet.create({
   foto: { width: 64, height: 64, objectFit: 'cover' },
   firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   firma: { width: '45%', borderTopWidth: 1, borderColor: '#111', paddingTop: 4, fontSize: 8, textAlign: 'center' },
+  repartidor: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#111', padding: 8, marginTop: 16 },
+  repartidorQr: { width: 84, height: 84, marginRight: 10 },
 })
 
 export function HojaEntrega({ d }: { d: DatosHoja }) {
@@ -165,6 +168,14 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
             </View>
           </View>
         ))}
+      </View>
+
+      <View style={s.repartidor} wrap={false}>
+        <Image src={d.qrEntrega} style={s.repartidorQr} />
+        <View style={{ flex: 1 }}>
+          <Text style={[s.negrita, { fontSize: 11, marginBottom: 3 }]}>REPARTIDOR: REGISTRA LA ENTREGA</Text>
+          <Text>Al llegar, escanea este código con tu celular. Marca Entregado y toma la foto, o No entregado y elige el motivo.</Text>
+        </View>
       </View>
 
       <View style={s.firmas} wrap={false}>

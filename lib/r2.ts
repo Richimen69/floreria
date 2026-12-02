@@ -68,13 +68,13 @@ export function claveDesdeUrlPublica(url: string | null) {
 }
 
 // Enlace temporal para descargar un archivo del bucket privado
-export async function urlDescargaPrivada(clave: string, nombreArchivo: string, segundos = 300) {
+export async function urlDescargaPrivada(clave: string, nombreArchivo: string, segundos = 300, ver = false) {
   return getSignedUrl(
     r2,
     new GetObjectCommand({
       Bucket: process.env.R2_BUCKET_PRIVADO,
       Key: clave,
-      ResponseContentDisposition: `attachment; filename="${nombreArchivo}"`,
+      ResponseContentDisposition: `${ver ? 'inline' : 'attachment'}; filename="${nombreArchivo}"`,
     }),
     { expiresIn: segundos },
   )

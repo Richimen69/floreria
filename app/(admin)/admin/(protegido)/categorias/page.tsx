@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { listarCategorias } from '@/server/consultas/categorias'
-import { EncabezadoPagina } from '@/components/admin/EncabezadoPagina'
-import { ListaCategorias } from '@/components/admin/ListaCategorias'
+import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
+import { ListaCategorias } from '@/components/admin/categorias/ListaCategorias'
 
 
 export default async function CategoriasPage() {

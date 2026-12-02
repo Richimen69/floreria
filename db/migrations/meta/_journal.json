@@ -218,6 +218,20 @@
       "when": 1796081382711,
       "tag": "0030_portada-movil",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796154120741,
+      "tag": "0031_estados-trabajo",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796155092137,
+      "tag": "0032_entregas-repartidor",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { FormInsumo } from '@/components/admin/FormInsumo'
+import { FormInsumo } from '@/components/admin/inventario/FormInsumo'
 import { listarCategoriasInsumo } from '@/server/consultas/inventario'
 
 export default async function NuevoInsumoPage() {

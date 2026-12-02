@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { GaleriaProducto } from "@/components/sitio/GaleriaProducto";
+import { GaleriaProducto } from "@/components/sitio/producto/GaleriaProducto";
 import { formatearPrecio } from "@/lib/utils";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import { obtenerAjustes } from "@/server/consultas/ajustes";
-import { TarjetaProducto } from "@/components/sitio/TarjetaProducto";
+import { TarjetaProducto } from "@/components/sitio/catalogo/TarjetaProducto";
 import { fechaCorta } from "@/lib/fechas";
-import { BotonAgregar } from "@/components/sitio/BotonAgregar";
-import { ProveedorDiseno, SelectorDiseno } from '@/components/sitio/DisenoProducto'
+import { BotonAgregar } from "@/components/sitio/catalogo/BotonAgregar";
+import { ProveedorDiseno, SelectorDiseno } from '@/components/sitio/producto/DisenoProducto'
 import { nombreDiseno } from '@/lib/disenos'
 import {
   obtenerProductoPorSlug,

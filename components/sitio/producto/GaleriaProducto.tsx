@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { ViewTransition, useState } from 'react'
-import { useDiseno } from '@/components/sitio/DisenoProducto'
+import { useDiseno } from '@/components/sitio/producto/DisenoProducto'
 
 type Elemento = { tipo: 'imagen'; url: string } | { tipo: 'video'; url: string; poster: string | null }
 

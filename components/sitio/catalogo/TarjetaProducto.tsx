@@ -3,7 +3,7 @@ import { formatearPrecio } from "@/lib/utils";
 import type { ProductoPublico } from "@/server/consultas/catalogo";
 import Link from "next/link";
 import { fechaCorta } from "@/lib/fechas";
-import { BotonAgregar } from "@/components/sitio/BotonAgregar";
+import { BotonAgregar } from "@/components/sitio/catalogo/BotonAgregar";
 import { ViewTransition } from "react";
 
 export function TarjetaProducto({

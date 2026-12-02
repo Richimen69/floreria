@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { VistaCarrito } from '@/components/sitio/VistaCarrito'
+import { VistaCarrito } from '@/components/sitio/carrito/VistaCarrito'
 
 export const metadata: Metadata = { title: 'Carrito', robots: { index: false } }
 

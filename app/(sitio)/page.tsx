@@ -1,13 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { TarjetaProducto } from "@/components/sitio/TarjetaProducto";
+import { TarjetaProducto } from "@/components/sitio/catalogo/TarjetaProducto";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import { obtenerAjustes } from "@/server/consultas/ajustes";
 import { listarDestacados } from "@/server/consultas/catalogo";
-import { MapaUbicacion } from "@/components/sitio/MapaUbicacion";
-import { MapaInteractivo } from "@/components/sitio/MapaInteractivo";
-import { ObservadorPortada } from '@/components/sitio/ObservadorPortada'
-import { ImagenPortada } from '@/components/sitio/ImagenPortada'
+import { MapaUbicacion } from "@/components/sitio/comun/MapaUbicacion";
+import { MapaInteractivo } from "@/components/sitio/comun/MapaInteractivo";
+import { ObservadorPortada } from '@/components/sitio/inicio/ObservadorPortada'
+import { ImagenPortada } from '@/components/sitio/inicio/ImagenPortada'
 
 export default async function InicioPage() {
   const [a, destacados] = await Promise.all([

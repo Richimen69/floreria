@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
-import { EnlacesNav, NavSitio } from "@/components/sitio/NavSitio";
+import { EnlacesNav, NavSitio } from "@/components/sitio/encabezado/NavSitio";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
 import { obtenerAjustes } from "@/server/consultas/ajustes";
-import { IconoCarrito } from "@/components/sitio/IconoCarrito";
-import { MenuCuenta } from '@/components/sitio/MenuCuenta'
+import { IconoCarrito } from "@/components/sitio/encabezado/IconoCarrito";
+import { MenuCuenta } from '@/components/sitio/encabezado/MenuCuenta'
 import { listarPaginasLegales } from '@/server/consultas/legales'
-import { MarcaJs } from '@/components/sitio/MarcaJs'
+import { MarcaJs } from '@/components/sitio/encabezado/MarcaJs'
 
 export async function generateMetadata(): Promise<Metadata> {
   const a = await obtenerAjustes();

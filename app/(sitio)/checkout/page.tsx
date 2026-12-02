@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { VistaCheckout } from '@/components/sitio/VistaCheckout'
+import { VistaCheckout } from '@/components/sitio/checkout/VistaCheckout'
 import { obtenerSesion } from '@/lib/permisos'
 import { obtenerAjustes } from '@/server/consultas/ajustes'
 import { validarCheckout } from '@/lib/validaciones/checkout'

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { useDiseno } from '@/components/sitio/DisenoProducto'
+import { useDiseno } from '@/components/sitio/producto/DisenoProducto'
 import { carrito } from '@/lib/carrito'
 
 type Props = {

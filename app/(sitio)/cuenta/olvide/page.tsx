@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { FormPedirEnlace } from '@/components/sitio/FormRecuperar'
+import { FormPedirEnlace } from '@/components/sitio/cuenta/FormRecuperar'
 
 export const metadata: Metadata = { title: 'Recuperar contraseña', robots: { index: false } }
 

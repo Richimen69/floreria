@@ -3,11 +3,11 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
-import { BotonAgregar } from '@/components/sitio/BotonAgregar'
+import { BotonAgregar } from '@/components/sitio/catalogo/BotonAgregar'
 import { carrito, useCarrito, useMontado } from '@/lib/carrito'
 import { formatearPrecio } from '@/lib/utils'
 import { cotizarCarrito, type Cotizacion } from '@/server/acciones/carrito'
-import { AvisoAnticipacion } from '@/components/sitio/AvisoAnticipacion'
+import { AvisoAnticipacion } from '@/components/sitio/carrito/AvisoAnticipacion'
 
 function Esqueleto() {
   return (

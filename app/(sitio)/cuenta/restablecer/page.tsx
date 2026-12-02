@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { FormNuevaContrasena } from '@/components/sitio/FormRecuperar'
+import { FormNuevaContrasena } from '@/components/sitio/cuenta/FormRecuperar'
 
 export const metadata: Metadata = { title: 'Nueva contraseña', robots: { index: false } }
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
-import { FormCuenta } from '@/components/sitio/FormCuenta'
+import { FormCuenta } from '@/components/sitio/cuenta/FormCuenta'
 import { destinoSeguro } from '@/lib/destino'
 import { obtenerSesion } from '@/lib/permisos'
 import { legalesPublicadas } from '@/server/consultas/legales'

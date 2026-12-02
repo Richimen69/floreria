@@ -1,4 +1,4 @@
-import { PaginaLegalPublica, metadataLegal } from '@/components/sitio/PaginaLegalPublica'
+import { PaginaLegalPublica, metadataLegal } from '@/components/sitio/legales/PaginaLegalPublica'
 
 export const generateMetadata = () => metadataLegal('aviso-de-privacidad')
 

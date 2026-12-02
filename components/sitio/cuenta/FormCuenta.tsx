@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { authClient } from '@/lib/auth-client'
-import { CasillaLegales } from '@/components/sitio/CasillaLegales'
+import { CasillaLegales } from '@/components/sitio/legales/CasillaLegales'
 import { registrarAceptacionLegal } from '@/server/acciones/cuenta'
 
 const claseCampo =

@@ -52,6 +52,7 @@ type Props = {
   nombre: string
   logoUrl: string | null
   usuario: { name: string; email: string }
+  sitioUrl: string
 }
 
 function Marca({ nombre, logoUrl }: Pick<Props, 'nombre' | 'logoUrl'>) {
@@ -73,7 +74,7 @@ function Marca({ nombre, logoUrl }: Pick<Props, 'nombre' | 'logoUrl'>) {
   )
 }
 
-export function Sidebar({ nombre, logoUrl, usuario }: Props) {
+export function Sidebar({ nombre, logoUrl, usuario, sitioUrl }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const [abierto, setAbierto] = useState(false)
@@ -150,7 +151,7 @@ export function Sidebar({ nombre, logoUrl, usuario }: Props) {
         </nav>
 
         <div className="space-y-1 border-t border-borde p-3">
-          <a href="/" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-texto-suave hover:bg-fondo hover:text-texto">
+          <a href={sitioUrl} rel="noopener noreferrer" target="_blank" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-texto-suave hover:bg-fondo hover:text-texto">
             <Icono d={iconos.externo} />
             Ver sitio
           </a>

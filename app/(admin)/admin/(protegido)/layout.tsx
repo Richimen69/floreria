@@ -6,6 +6,7 @@ import { obtenerAjustes } from "@/server/consultas/sitio/ajustes";
 async function ZonaProtegida({ children }: { children: React.ReactNode }) {
   const sesion = await requireAdmin();
   const ajustes = await obtenerAjustes();
+  const sitioUrl = process.env.NODE_ENV === 'production' ? (process.env.SITIO_URL ?? '/') : '/'
 
   return (
     <div className="min-h-screen bg-fondo lg:flex">
@@ -13,6 +14,7 @@ async function ZonaProtegida({ children }: { children: React.ReactNode }) {
         nombre={ajustes.nombre}
         logoUrl={ajustes.logoUrl}
         usuario={{ name: sesion.user.name, email: sesion.user.email }}
+        sitioUrl={sitioUrl}
       />
       <main className="min-w-0 flex-1 px-4 pb-12 sm:px-6 lg:px-8 print:p-0">
         {children}

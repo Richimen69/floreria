@@ -25,5 +25,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // No pasar por el proxy: archivos internos de Next.js y cualquier archivo con extensión
+  // (worker del mapa en /maplibre, imágenes, íconos de public/)
+  matcher: ['/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)'],
 }

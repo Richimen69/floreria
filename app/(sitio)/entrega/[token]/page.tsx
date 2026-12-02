@@ -12,7 +12,7 @@ import { fechaLarga } from '@/lib/fechas'
 import { LUGARES } from '@/lib/lugares'
 import { ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { COOKIE_REPARTIDOR, sesionRepartidorValida } from '@/lib/sesion-repartidor'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { connection } from 'next/server'
 
 export const metadata: Metadata = { title: 'Registrar entrega', robots: { index: false, follow: false } }

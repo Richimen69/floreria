@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { resolverPagoMercadoPago } from '@/server/acciones/pedidos-admin'
+import { resolverPagoMercadoPago } from '@/server/acciones/pedidos/pedidos-admin'
 
 export function ResolverPagoMP({ id }: { id: number }) {
   const router = useRouter()

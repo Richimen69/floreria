@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { DesmarcarComision } from '@/components/admin/comisiones/BotonesComision'
 import { formatearPrecio } from '@/lib/utils'
-import { marcarComisionesPagadasPorPedido } from '@/server/acciones/comisiones'
+import { marcarComisionesPagadasPorPedido } from '@/server/acciones/ventas/comisiones'
 
 type Fila = {
   id: number

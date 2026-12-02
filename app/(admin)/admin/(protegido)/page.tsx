@@ -5,8 +5,8 @@ import { fechaLarga } from '@/lib/fechas'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco, proximosDias } from '@/server/calendario'
-import { listarPedidosAdmin } from '@/server/consultas/pedidos-admin'
-import { alertasCatalogo, indicadoresPedidos, pagosMercadoPagoPorRevisar, pedidosPorReprogramar } from '@/server/consultas/resumen'
+import { listarPedidosAdmin } from '@/server/consultas/pedidos/pedidos-admin'
+import { alertasCatalogo, indicadoresPedidos, pagosMercadoPagoPorRevisar, pedidosPorReprogramar } from '@/server/consultas/pedidos/resumen'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
 
 function Indicador({ titulo, valor, detalle, href, tono = 'normal' }: {

@@ -8,7 +8,7 @@ import { LUGARES } from '@/lib/lugares'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { listarPedidosAdmin, type FiltroPedidos } from '@/server/consultas/pedidos-admin'
+import { listarPedidosAdmin, type FiltroPedidos } from '@/server/consultas/pedidos/pedidos-admin'
 
 type Params = { filtro?: string; q?: string }
 type Props = { searchParams: Promise<Params> }

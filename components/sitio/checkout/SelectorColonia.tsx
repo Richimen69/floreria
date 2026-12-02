@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { buscarColonias, type ColoniaEncontrada } from '@/server/acciones/colonias-publico'
+import { buscarColonias, type ColoniaEncontrada } from '@/server/acciones/envios/colonias-publico'
 import { formatearPrecio } from '@/lib/utils'
 
 type Props = {

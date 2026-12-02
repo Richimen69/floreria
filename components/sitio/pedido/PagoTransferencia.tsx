@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
-import { subirComprobante } from '@/server/acciones/comprobantes'
+import { subirComprobante } from '@/server/acciones/pedidos/comprobantes'
 
 function Copiar({ valor }: { valor: string }) {
   const [copiado, setCopiado] = useState(false)

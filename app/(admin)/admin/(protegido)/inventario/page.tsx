@@ -5,7 +5,7 @@ import { DialogoMovimiento } from '@/components/admin/inventario/DialogoMovimien
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { claseInput } from '@/components/ui/Campo'
 import { bajoMinimo, formatearCantidad } from '@/lib/inventario'
-import { listarCategoriasInsumo, listarInsumos, type FiltroInsumos } from '@/server/consultas/inventario'
+import { listarCategoriasInsumo, listarInsumos, type FiltroInsumos } from '@/server/consultas/inventario/inventario'
 
 type Params = { q?: string; categoria?: string; filtro?: string }
 type Props = { searchParams: Promise<Params> }

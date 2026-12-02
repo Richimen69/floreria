@@ -5,7 +5,7 @@ import { ContenidoLegal } from '@/components/ContenidoLegal'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'
 import { Ayuda, Etiqueta, claseInput } from '@/components/ui/Campo'
-import { guardarPaginaLegal } from '@/server/acciones/legales'
+import { guardarPaginaLegal } from '@/server/acciones/sitio/legales'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: '' }

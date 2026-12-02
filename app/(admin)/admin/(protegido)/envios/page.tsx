@@ -7,7 +7,7 @@ import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { TablaColonias } from '@/components/admin/envios/TablaColonias'
 import { claseInput } from '@/components/ui/Campo'
 import { formatearPrecio } from '@/lib/utils'
-import { listarColoniasAdmin, listarZonas } from '@/server/consultas/envios'
+import { listarColoniasAdmin, listarZonas } from '@/server/consultas/envios/envios'
 
 type Params = { q?: string; zona?: string; pagina?: string }
 type Props = { searchParams: Promise<Params> }

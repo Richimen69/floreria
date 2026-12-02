@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { startTransition, useActionState, useState } from 'react'
-import { eliminarExcepcion, guardarExcepcion } from '@/server/acciones/calendario'
+import { eliminarExcepcion, guardarExcepcion } from '@/server/acciones/calendario/calendario'
 import { EditorBloques, conUid, sinUid, nuevoBloque, type BloqueEditable } from '@/components/admin/calendario/EditorBloques'
 import { Campo, Seccion } from '@/components/admin/comun/Formulario'
 import { Boton } from '@/components/ui/Boton'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
-import type { ExcepcionAdmin } from '@/server/consultas/calendario'
+import type { ExcepcionAdmin } from '@/server/consultas/calendario/calendario'
 import { AvisoPedidosAfectados } from '@/components/admin/calendario/AvisoPedidosAfectados'
 
 

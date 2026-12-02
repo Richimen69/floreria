@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useTransition } from 'react'
-import { desmarcarComision, marcarComisionesPagadas } from '@/server/acciones/comisiones'
+import { desmarcarComision, marcarComisionesPagadas } from '@/server/acciones/ventas/comisiones'
 
 export function PagarComisiones({ codigoId, mes, nombre, total }: { codigoId: number; mes: string; nombre: string; total: string }) {
   const router = useRouter()

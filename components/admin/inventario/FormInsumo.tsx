@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState } from 'react'
-import { guardarInsumo } from '@/server/acciones/inventario'
+import { guardarInsumo } from '@/server/acciones/inventario/inventario'
 import { Campo, Seccion } from '@/components/admin/comun/Formulario'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'

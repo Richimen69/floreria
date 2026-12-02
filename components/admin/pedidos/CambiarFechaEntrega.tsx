@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { franjasParaFecha, reprogramarDesdePanel } from '@/server/acciones/pedidos-admin'
+import { franjasParaFecha, reprogramarDesdePanel } from '@/server/acciones/pedidos/pedidos-admin'
 
 type Franja = { clave: string; inicio: string; fin: string; disponible: boolean; motivo: string | null; ocupados: number; capacidad: number; pasada: boolean }
 

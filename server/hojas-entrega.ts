@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import type { DatosHoja } from '@/components/pdf/HojaEntrega'
 import { fechaLarga } from '@/lib/fechas'
 import { LUGARES } from '@/lib/lugares'
-import type { obtenerPedidoAdmin } from '@/server/consultas/pedidos-admin'
+import type { obtenerPedidoAdmin } from '@/server/consultas/pedidos/pedidos-admin'
 
 type Pedido = NonNullable<Awaited<ReturnType<typeof obtenerPedidoAdmin>>>
 type Ajustes = { nombre: string; telefono: string | null; whatsapp: string | null }

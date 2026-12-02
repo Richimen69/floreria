@@ -11,7 +11,7 @@ import { notificarAvanceTrabajo, notificarCancelacion, notificarPagoConfirmado, 
 import { and, count, eq, ne, sql } from 'drizzle-orm'
 import { fechaLarga, sumarDias } from '@/lib/fechas'
 import { ahoraEnAcapulco, diaDeEntrega, pedidoOcupaCupo } from '@/server/calendario'
-import { obtenerConfigCalendario } from '@/server/consultas/calendario'
+import { obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
 
 type Resultado = { ok: boolean; mensaje: string }
 

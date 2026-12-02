@@ -7,7 +7,7 @@ import { ESTADOS_PAGO, ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { obtenerSesion } from '@/lib/permisos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { listarPedidosDeUsuario } from '@/server/consultas/pedidos'
+import { listarPedidosDeUsuario } from '@/server/consultas/pedidos/pedidos'
 
 export const metadata: Metadata = { title: 'Mis pedidos', robots: { index: false } }
 

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { CasillaLegales } from '@/components/sitio/legales/CasillaLegales'
-import { registrarAceptacionLegal } from '@/server/acciones/cuenta'
+import { registrarAceptacionLegal } from '@/server/acciones/cuenta/cuenta'
 
 const claseCampo =
   'w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-base text-texto outline-none focus:border-primario focus:ring-4 focus:ring-primario/15 sm:text-sm'

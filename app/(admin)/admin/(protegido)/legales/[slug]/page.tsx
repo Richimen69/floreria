@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
 import { FormPaginaLegal } from '@/components/admin/legales/FormPaginaLegal'
 import { PAGINAS_LEGALES, esSlugLegal } from '@/lib/legales'
-import { obtenerPaginaLegal } from '@/server/consultas/legales'
+import { obtenerPaginaLegal } from '@/server/consultas/sitio/legales'
 
 type Props = { params: Promise<{ slug: string }> }
 

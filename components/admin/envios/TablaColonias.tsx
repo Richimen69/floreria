@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { claseInput } from '@/components/ui/Campo'
-import { asignarZona } from '@/server/acciones/envios'
-import type { FilaColonia } from '@/server/consultas/envios'
+import { asignarZona } from '@/server/acciones/envios/envios'
+import type { FilaColonia } from '@/server/consultas/envios/envios'
 
 type Props = { colonias: FilaColonia[]; zonas: { id: number; nombre: string; activa: boolean }[] }
 

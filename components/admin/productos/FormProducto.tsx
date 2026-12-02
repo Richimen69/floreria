@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useActionState } from "react";
-import { eliminarProducto, guardarProducto } from "@/server/acciones/productos";
+import { eliminarProducto, guardarProducto } from "@/server/acciones/catalogo/productos";
 import { Campo, Seccion } from "@/components/admin/comun/Formulario";
 import { GaleriaImagenes } from "@/components/admin/productos/GaleriaImagenes";
 import { Boton } from "@/components/ui/Boton";
@@ -16,7 +16,7 @@ import {
   SelectorComplementos,
   type OpcionComplemento,
 } from "@/components/admin/productos/SelectorComplementos";
-import type { ProductoAdmin } from "@/server/consultas/productos";
+import type { ProductoAdmin } from "@/server/consultas/catalogo/productos";
 import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: "" };

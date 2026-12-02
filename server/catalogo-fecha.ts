@@ -2,7 +2,7 @@ import 'server-only'
 import { diasEntre } from '@/lib/fechas'
 import { calcularPrecio } from '@/lib/precios'
 import { ahoraEnAcapulco, diaDeEntrega, siguientesFechasDisponibles } from '@/server/calendario'
-import { temporadaParaFecha } from '@/server/consultas/temporadas'
+import { temporadaParaFecha } from '@/server/consultas/calendario/temporadas'
 
 // ¿Se puede entregar algo ese día?
 export async function evaluarFechaCatalogo(fecha: string) {

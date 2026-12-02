@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
-import { enlacePagoMercadoPago } from '@/server/acciones/pagos'
+import { enlacePagoMercadoPago } from '@/server/acciones/pedidos/pagos'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 

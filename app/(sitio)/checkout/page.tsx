@@ -3,12 +3,12 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { VistaCheckout } from '@/components/sitio/checkout/VistaCheckout'
 import { obtenerSesion } from '@/lib/permisos'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { validarCheckout } from '@/lib/validaciones/checkout'
-import { legalesPublicadas } from '@/server/consultas/legales'
+import { legalesPublicadas } from '@/server/consultas/sitio/legales'
 import { mercadoPagoDisponible } from '@/lib/mercadopago'
-import { listarDirecciones } from '@/server/consultas/direcciones'
-import { listarDatosFiscales } from '@/server/consultas/facturacion'
+import { listarDirecciones } from '@/server/consultas/cuenta/direcciones'
+import { listarDatosFiscales } from '@/server/consultas/cuenta/facturacion'
 
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } }
 

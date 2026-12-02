@@ -13,7 +13,7 @@ import {
   type EstadoPago,
   type EstadoTrabajo,
 } from '@/lib/pedidos'
-import { cambiarEstado, cancelarPedido, rechazarPago } from '@/server/acciones/pedidos-admin'
+import { cambiarEstado, cancelarPedido, rechazarPago } from '@/server/acciones/pedidos/pedidos-admin'
 
 type Props = { pedidoId: number; estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo }
 

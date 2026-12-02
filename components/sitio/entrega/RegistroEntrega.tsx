@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { comprimirFoto } from '@/lib/comprimir-foto'
-import { registrarEntrega, registrarNoEntrega } from '@/server/acciones/entregas'
+import { registrarEntrega, registrarNoEntrega } from '@/server/acciones/pedidos/entregas'
 
 type Props = { token: string; motivos: Record<string, string> }
 

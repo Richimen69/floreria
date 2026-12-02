@@ -6,7 +6,7 @@ import { db } from '@/db'
 import * as schema from '@/db/schema'
 import { enviarCorreo } from '@/lib/correo'
 import { recuperarContrasena } from '@/lib/correos/plantillas'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema }),

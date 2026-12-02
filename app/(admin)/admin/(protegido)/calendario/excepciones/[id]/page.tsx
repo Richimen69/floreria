@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { FormExcepcion } from '@/components/admin/calendario/FormExcepcion'
 import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
-import { obtenerExcepcion } from '@/server/consultas/calendario'
+import { obtenerExcepcion } from '@/server/consultas/calendario/calendario'
 
 type Props = { params: Promise<{ id: string }> }
 

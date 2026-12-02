@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { subirImagen } from '@/server/acciones/imagenes'
+import { subirImagen } from '@/server/acciones/catalogo/imagenes'
 
 const MAXIMO = 8
 

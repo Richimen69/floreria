@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useActionState, useState } from 'react'
-import { guardarHorarioSemanal } from '@/server/acciones/calendario'
+import { guardarHorarioSemanal } from '@/server/acciones/calendario/calendario'
 import { EditorBloques, conUid, sinUid, type BloqueEditable } from '@/components/admin/calendario/EditorBloques'
 import { Boton } from '@/components/ui/Boton'
 import { Etiqueta, claseInput } from '@/components/ui/Campo'

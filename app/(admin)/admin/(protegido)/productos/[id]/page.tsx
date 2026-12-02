@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { FormProducto } from "@/components/admin/productos/FormProducto";
 import { EsqueletoFormulario } from "@/components/admin/comun/EsqueletoFormulario";
-import { listarCategorias } from "@/server/consultas/categorias";
-import { obtenerProducto } from "@/server/consultas/productos";
-import { listarOpcionesComplemento } from "@/server/consultas/productos";
+import { listarCategorias } from "@/server/consultas/catalogo/categorias";
+import { obtenerProducto } from "@/server/consultas/catalogo/productos";
+import { listarOpcionesComplemento } from "@/server/consultas/catalogo/productos";
 
 type Props = { params: Promise<{ id: string }> };
 

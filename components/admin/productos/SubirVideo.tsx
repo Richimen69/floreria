@@ -8,7 +8,7 @@ import {
   prepararSubidaVideo,
   procesarVideo,
   quitarVideo,
-} from '@/server/acciones/videos'
+} from '@/server/acciones/catalogo/videos'
 
 type Inicial = { estado: string | null; url: string | null; poster: string | null; error: string | null }
 type Fase = 'vacio' | 'subiendo' | 'procesando' | 'listo' | 'error'

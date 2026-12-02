@@ -6,7 +6,7 @@ import { ListaProductosOrdenable } from '@/components/admin/productos/ListaProdu
 import { TablaProductos } from '@/components/admin/productos/TablaProductos'
 import { claseInput } from '@/components/ui/Campo'
 import { ESTADOS_PRODUCTO, esEstadoProducto, type EstadoProducto } from '@/lib/filtros-productos'
-import { contarProductosPorCategoria, listarProductosAdmin } from '@/server/consultas/productos'
+import { contarProductosPorCategoria, listarProductosAdmin } from '@/server/consultas/catalogo/productos'
 
 const POR_PAGINA = 25
 

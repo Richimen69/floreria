@@ -5,7 +5,7 @@ import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulari
 import { FormInsumo } from '@/components/admin/inventario/FormInsumo'
 import { TIPOS_MOVIMIENTO, formatearCantidad } from '@/lib/inventario'
 import { formatearPrecio } from '@/lib/utils'
-import { listarCategoriasInsumo, obtenerInsumo } from '@/server/consultas/inventario'
+import { listarCategoriasInsumo, obtenerInsumo } from '@/server/consultas/inventario/inventario'
 
 type Props = { params: Promise<{ id: string }> }
 

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { formatearPrecio } from "@/lib/utils";
-import type { ProductoPublico } from "@/server/consultas/catalogo";
+import type { ProductoPublico } from "@/server/consultas/catalogo/catalogo";
 import Link from "next/link";
 import { fechaCorta } from "@/lib/fechas";
 import { BotonAgregar } from "@/components/sitio/catalogo/BotonAgregar";

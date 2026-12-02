@@ -4,8 +4,8 @@ import { useRef, useState, useTransition } from 'react'
 import { Boton } from '@/components/ui/Boton'
 import { claseInput } from '@/components/ui/Campo'
 import { centavosATexto } from '@/lib/utils'
-import { eliminarZona, guardarZona } from '@/server/acciones/envios'
-import type { ZonaListada } from '@/server/consultas/envios'
+import { eliminarZona, guardarZona } from '@/server/acciones/envios/envios'
+import type { ZonaListada } from '@/server/consultas/envios/envios'
 
 export function DialogoZona({ zona }: { zona?: ZonaListada }) {
   const dialogo = useRef<HTMLDialogElement>(null)

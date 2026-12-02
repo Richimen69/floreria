@@ -1,7 +1,7 @@
 'use client'
 
 import { useTransition } from 'react'
-import { eliminarDireccion } from '@/server/acciones/direcciones'
+import { eliminarDireccion } from '@/server/acciones/cuenta/direcciones'
 
 export function BorrarDireccion({ id, nombre }: { id: number; nombre: string }) {
   const [borrando, iniciar] = useTransition()

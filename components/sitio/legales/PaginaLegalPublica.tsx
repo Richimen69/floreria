@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ContenidoLegal } from '@/components/ContenidoLegal'
 import { PAGINAS_LEGALES, type SlugLegal } from '@/lib/legales'
-import { obtenerPaginaLegal } from '@/server/consultas/legales'
+import { obtenerPaginaLegal } from '@/server/consultas/sitio/legales'
 
 const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: 'America/Mexico_City' })
 

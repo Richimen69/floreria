@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { guardarAjustes } from "@/server/acciones/ajustes";
+import { guardarAjustes } from "@/server/acciones/sitio/ajustes";
 import { SubirImagen } from "@/components/admin/comun/SubirImagen";
 import { VistaPrevia, type Vista } from "@/components/admin/ajustes/VistaPrevia";
 import { Boton } from "@/components/ui/Boton";

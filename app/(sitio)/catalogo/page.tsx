@@ -6,8 +6,8 @@ import { TarjetaProducto } from '@/components/sitio/catalogo/TarjetaProducto'
 import { fechaLarga, sumarDias } from '@/lib/fechas'
 import { ahoraEnAcapulco } from '@/server/calendario'
 import { evaluarFechaCatalogo, productosParaFecha } from '@/server/catalogo-fecha'
-import { obtenerConfigCalendario } from '@/server/consultas/calendario'
-import { obtenerCatalogo } from '@/server/consultas/catalogo'
+import { obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
+import { obtenerCatalogo } from '@/server/consultas/catalogo/catalogo'
 
 export const metadata: Metadata = { title: 'Catálogo' }
 

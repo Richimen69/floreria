@@ -5,7 +5,7 @@ import { startTransition, useActionState } from "react";
 import {
   eliminarCategoria,
   guardarCategoria,
-} from "@/server/acciones/categorias";
+} from "@/server/acciones/catalogo/categorias";
 import { Campo, Seccion } from "@/components/admin/comun/Formulario";
 import { SubirImagen } from "@/components/admin/comun/SubirImagen";
 import { Boton } from "@/components/ui/Boton";

@@ -3,10 +3,10 @@ import Link from "next/link";
 import { Suspense, ViewTransition } from "react";
 import { EnlacesNav, NavSitio } from "@/components/sitio/encabezado/NavSitio";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
-import { obtenerAjustes } from "@/server/consultas/ajustes";
+import { obtenerAjustes } from "@/server/consultas/sitio/ajustes";
 import { IconoCarrito } from "@/components/sitio/encabezado/IconoCarrito";
 import { MenuCuenta } from '@/components/sitio/encabezado/MenuCuenta'
-import { listarPaginasLegales } from '@/server/consultas/legales'
+import { listarPaginasLegales } from '@/server/consultas/sitio/legales'
 import { MarcaJs } from '@/components/sitio/encabezado/MarcaJs'
 
 export async function generateMetadata(): Promise<Metadata> {

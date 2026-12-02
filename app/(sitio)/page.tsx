@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { TarjetaProducto } from "@/components/sitio/catalogo/TarjetaProducto";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
-import { obtenerAjustes } from "@/server/consultas/ajustes";
-import { listarDestacados } from "@/server/consultas/catalogo";
+import { obtenerAjustes } from "@/server/consultas/sitio/ajustes";
+import { listarDestacados } from "@/server/consultas/catalogo/catalogo";
 import { MapaUbicacion } from "@/components/sitio/comun/MapaUbicacion";
 import { MapaInteractivo } from "@/components/sitio/comun/MapaInteractivo";
 import { ObservadorPortada } from '@/components/sitio/inicio/ObservadorPortada'

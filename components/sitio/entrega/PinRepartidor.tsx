@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { entrarRepartidor } from '@/server/acciones/entregas'
+import { entrarRepartidor } from '@/server/acciones/pedidos/entregas'
 
 export function PinRepartidor() {
   const router = useRouter()

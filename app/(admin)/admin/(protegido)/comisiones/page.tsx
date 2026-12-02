@@ -5,7 +5,7 @@ import { fechaCorta } from '@/lib/fechas'
 import { whatsappMexico } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { comisionesDelMes, type EstadoComision } from '@/server/consultas/comisiones'
+import { comisionesDelMes, type EstadoComision } from '@/server/consultas/ventas/comisiones'
 import { TablaComisiones } from '@/components/admin/comisiones/TablaComisiones'
 
 type Props = { searchParams: Promise<{ mes?: string }> }

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '@/db'
 import { user } from '@/db/schema'
 import { obtenerSesion } from '@/lib/permisos'
-import { legalesPublicadas } from '@/server/consultas/legales'
+import { legalesPublicadas } from '@/server/consultas/sitio/legales'
 
 export async function registrarAceptacionLegal() {
   const sesion = await obtenerSesion()

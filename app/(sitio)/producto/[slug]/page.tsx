@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { GaleriaProducto } from "@/components/sitio/producto/GaleriaProducto";
 import { formatearPrecio } from "@/lib/utils";
 import { enlaceWhatsapp } from "@/lib/whatsapp";
-import { obtenerAjustes } from "@/server/consultas/ajustes";
+import { obtenerAjustes } from "@/server/consultas/sitio/ajustes";
 import { TarjetaProducto } from "@/components/sitio/catalogo/TarjetaProducto";
 import { fechaCorta } from "@/lib/fechas";
 import { BotonAgregar } from "@/components/sitio/catalogo/BotonAgregar";
@@ -14,7 +14,7 @@ import { nombreDiseno } from '@/lib/disenos'
 import {
   obtenerProductoPorSlug,
   productosRecomendados,
-} from "@/server/consultas/catalogo";
+} from "@/server/consultas/catalogo/catalogo";
 
 type Props = { params: Promise<{ slug: string }> };
 

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react'
 import { Boton } from '@/components/ui/Boton'
 import { claseInput } from '@/components/ui/Campo'
-import { agregarColonia } from '@/server/acciones/envios'
+import { agregarColonia } from '@/server/acciones/envios/envios'
 
 export function DialogoColonia({ zonas }: { zonas: { id: number; nombre: string }[] }) {
   const dialogo = useRef<HTMLDialogElement>(null)

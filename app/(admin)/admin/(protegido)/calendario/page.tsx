@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { FormHorarioSemanal } from '@/components/admin/calendario/FormHorarioSemanal'
 import { VistaPreviaCalendario } from '@/components/admin/calendario/VistaPreviaCalendario'
 import { fechaCorta } from '@/lib/fechas'
-import { listarExcepciones, obtenerConfigCalendario } from '@/server/consultas/calendario'
+import { listarExcepciones, obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 
 const NOMBRE_TIPO = { especial: 'Horario especial', no_disponible: 'Aún no disponible', cerrado: 'Cerrado' }

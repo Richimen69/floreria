@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { FormCuenta } from '@/components/sitio/cuenta/FormCuenta'
 import { destinoSeguro } from '@/lib/destino'
 import { obtenerSesion } from '@/lib/permisos'
-import { legalesPublicadas } from '@/server/consultas/legales'
+import { legalesPublicadas } from '@/server/consultas/sitio/legales'
 
 export const metadata: Metadata = { title: 'Crear cuenta', robots: { index: false } }
 

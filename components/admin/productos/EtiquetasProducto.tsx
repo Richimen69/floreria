@@ -1,4 +1,4 @@
-import type { FilaProductoAdmin } from '@/server/consultas/productos'
+import type { FilaProductoAdmin } from '@/server/consultas/catalogo/productos'
 
 function Etiqueta({ children, tono }: { children: React.ReactNode; tono: 'acento' | 'primario' | 'neutro' }) {
   const estilos = {

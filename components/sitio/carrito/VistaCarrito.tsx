@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
 import { BotonAgregar } from '@/components/sitio/catalogo/BotonAgregar'
 import { carrito, useCarrito, useMontado } from '@/lib/carrito'
 import { formatearPrecio } from '@/lib/utils'
-import { cotizarCarrito, type Cotizacion } from '@/server/acciones/carrito'
+import { cotizarCarrito, type Cotizacion } from '@/server/acciones/catalogo/carrito'
 import { AvisoAnticipacion } from '@/components/sitio/carrito/AvisoAnticipacion'
 
 function Esqueleto() {

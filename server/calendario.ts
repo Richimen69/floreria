@@ -6,7 +6,7 @@ import { pedidos } from '@/db/schema'
 import { claveBloque, ConfigCalendario, PedidoAfectado, revisarBloqueEnConfig, evaluarFecha, proximasFechasDisponibles, type Ahora } from '@/lib/calendario'
 import { horaEnAcapulco, hoyEnAcapulco, sumarDias } from '@/lib/fechas'
 import { PAGOS_INACTIVOS } from '@/lib/pedidos'
-import { obtenerConfigCalendario } from '@/server/consultas/calendario'
+import { obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
 
 // Un pedido ocupa cupo mientras no esté cancelado, rechazado o reembolsado
 export const pedidoOcupaCupo = and(

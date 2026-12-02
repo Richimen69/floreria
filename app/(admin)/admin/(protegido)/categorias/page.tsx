@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { listarCategorias } from '@/server/consultas/categorias'
+import { listarCategorias } from '@/server/consultas/catalogo/categorias'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { ListaCategorias } from '@/components/admin/categorias/ListaCategorias'
 

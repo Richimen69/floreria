@@ -9,7 +9,7 @@ import {
 } from "@/db/schema";
 import { cacheLife, cacheTag } from "next/cache";
 import { hoyEnAcapulco } from "@/lib/fechas";
-import { temporadaParaFecha } from "@/server/consultas/temporadas";
+import { temporadaParaFecha } from "@/server/consultas/calendario/temporadas";
 import { calcularPrecio, type ReglasTemporada } from "@/lib/precios";
 
 const camposProducto = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { ItemCarrito } from '@/lib/carrito'
-import { calendarioMes, type DiaCalendario } from '@/server/acciones/carrito'
+import { calendarioMes, type DiaCalendario } from '@/server/acciones/catalogo/carrito'
 
 const DIAS_SEMANA = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 const nombreMes = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric', timeZone: 'UTC' })

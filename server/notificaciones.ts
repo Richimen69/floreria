@@ -19,7 +19,7 @@ import {
   type PedidoCorreo,
 } from '@/lib/correos/plantillas'
 import { fechaLarga } from '@/lib/fechas'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
 
 

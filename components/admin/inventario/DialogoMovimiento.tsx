@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { claseInput } from '@/components/ui/Campo'
 import { Boton } from '@/components/ui/Boton'
 import { TIPOS_MOVIMIENTO, formatearCantidad, type TipoMovimiento } from '@/lib/inventario'
-import { registrarMovimiento } from '@/server/acciones/inventario'
+import { registrarMovimiento } from '@/server/acciones/inventario/inventario'
 
 type Props = {
     insumo: { id: number; nombre: string; unidad: string; existencia: number }

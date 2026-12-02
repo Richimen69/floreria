@@ -2,8 +2,8 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { FormTemporada } from '@/components/admin/temporadas/FormTemporada'
 import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
-import { listarOpcionesComplemento } from '@/server/consultas/productos'
-import { obtenerTemporada } from '@/server/consultas/temporadas'
+import { listarOpcionesComplemento } from '@/server/consultas/catalogo/productos'
+import { obtenerTemporada } from '@/server/consultas/calendario/temporadas'
 
 type Props = { params: Promise<{ id: string }> }
 

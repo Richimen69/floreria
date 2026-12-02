@@ -1,8 +1,8 @@
 import { renderToBuffer } from '@react-pdf/renderer'
 import { DocumentoEntregas } from '@/components/pdf/HojaEntrega'
 import { requireAdmin } from '@/lib/permisos'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
-import { obtenerPedidoAdmin } from '@/server/consultas/pedidos-admin'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
+import { obtenerPedidoAdmin } from '@/server/consultas/pedidos/pedidos-admin'
 import { datosHojaEntrega } from '@/server/hojas-entrega'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {

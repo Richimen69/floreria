@@ -6,7 +6,7 @@ import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { Boton } from '@/components/ui/Boton'
 import type { CodigoDescuento } from '@/db/schema'
 import { centavosATexto } from '@/lib/utils'
-import { eliminarCodigo, guardarCodigo } from '@/server/acciones/codigos'
+import { eliminarCodigo, guardarCodigo } from '@/server/acciones/ventas/codigos'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
 
 const estadoInicial: EstadoFormulario = { ok: false, mensaje: '' }

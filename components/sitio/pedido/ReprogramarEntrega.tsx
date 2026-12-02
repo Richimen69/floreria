@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { reprogramarPedido } from '@/server/acciones/reprogramacion'
+import { reprogramarPedido } from '@/server/acciones/pedidos/reprogramacion'
 import type { OpcionFecha } from '@/server/reprogramacion'
 
 type Props = { token: string; fechas: OpcionFecha[]; hoy: string }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listarTemporadas } from "@/server/consultas/temporadas";
+import { listarTemporadas } from "@/server/consultas/calendario/temporadas";
 import { fechaCorta } from "@/lib/fechas";
 import { EncabezadoPagina } from "@/components/admin/comun/EncabezadoPagina";
 

@@ -20,7 +20,7 @@ import {
 } from '@dnd-kit/sortable'
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { CSS } from '@dnd-kit/utilities'
-import { reordenarCategorias } from '@/server/acciones/categorias'
+import { reordenarCategorias } from '@/server/acciones/catalogo/categorias'
 import type { Categoria } from '@/db/schema'
 
 function Fila({ c }: { c: Categoria }) {

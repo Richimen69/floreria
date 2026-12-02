@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { FormCategoria } from '@/components/admin/categorias/FormCategoria'
 import { EsqueletoFormulario } from '@/components/admin/comun/EsqueletoFormulario'
-import { obtenerCategoria } from '@/server/consultas/categorias'
+import { obtenerCategoria } from '@/server/consultas/catalogo/categorias'
 
 type Props = { params: Promise<{ id: string }> }
 

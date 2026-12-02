@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { subirFactura } from '@/server/acciones/facturas'
+import { subirFactura } from '@/server/acciones/ventas/facturas'
 
 const claseArchivo =
   'block w-full text-sm text-texto-suave file:mr-3 file:rounded-full file:border-0 file:bg-primario-suave file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primario-oscuro'

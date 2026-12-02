@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Fraunces, DM_Sans } from 'next/font/google'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { esOscuro, textoSobre } from '@/lib/colores'
 import './globals.css'
 

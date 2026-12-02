@@ -13,7 +13,7 @@ import { sumarDias } from '@/lib/fechas'
 import { subirArchivoPrivadoR2 } from '@/lib/r2'
 import { COOKIE_REPARTIDOR, DURACION_SESION_MS, crearSesionRepartidor, sesionRepartidorValida } from '@/lib/sesion-repartidor'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { notificarAvanceTrabajo, notificarNoEntregado } from '@/server/notificaciones'
 
 type Resultado = { ok: boolean; mensaje: string }

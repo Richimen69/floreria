@@ -4,8 +4,8 @@ import { BotonImprimir } from '@/components/admin/comun/BotonImprimir'
 import { faltante, formatearCantidad } from '@/lib/inventario'
 import { fechaLarga } from '@/lib/fechas'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { obtenerAjustes } from '@/server/consultas/ajustes'
-import { listarCategoriasInsumo, listarInsumos } from '@/server/consultas/inventario'
+import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
+import { listarCategoriasInsumo, listarInsumos } from '@/server/consultas/inventario/inventario'
 
 type Params = { tipo?: string; categoria?: string }
 type Props = { searchParams: Promise<Params> }

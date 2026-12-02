@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { BorrarDireccion } from '@/components/sitio/cuenta/BorrarDireccion'
 import { LUGARES } from '@/lib/lugares'
 import { obtenerSesion } from '@/lib/permisos'
-import { listarDirecciones } from '@/server/consultas/direcciones'
+import { listarDirecciones } from '@/server/consultas/cuenta/direcciones'
 
 export const metadata: Metadata = { title: 'Mis direcciones', robots: { index: false } }
 

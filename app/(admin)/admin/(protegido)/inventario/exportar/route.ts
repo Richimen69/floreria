@@ -1,7 +1,7 @@
 import { faltante } from '@/lib/inventario'
 import { hoyEnAcapulco } from '@/lib/fechas'
 import { requireAdmin } from '@/lib/permisos'
-import { listarInsumos } from '@/server/consultas/inventario'
+import { listarInsumos } from '@/server/consultas/inventario/inventario'
 
 function celda(valor: unknown) {
   const texto = String(valor ?? '')

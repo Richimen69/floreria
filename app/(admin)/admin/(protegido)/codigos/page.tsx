@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
 import { formatearPrecio } from '@/lib/utils'
-import { listarCodigos } from '@/server/consultas/codigos'
+import { listarCodigos } from '@/server/consultas/catalogo/codigos'
 
 const describir = (tipo: string, valor: number) =>
   tipo === 'porcentaje' ? `${valor} %` : tipo === 'monto' ? formatearPrecio(valor) : '—'

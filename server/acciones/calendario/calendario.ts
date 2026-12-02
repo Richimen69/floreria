@@ -11,7 +11,7 @@ import { requireAdmin } from '@/lib/permisos'
 import { describirError, esquemaExcepcion, esquemaSemana, leerJson } from '@/lib/validaciones/calendario'
 import type { EstadoFormulario } from '@/lib/validaciones/ajustes'
 import { pedidosAfectados } from '@/server/calendario'
-import { obtenerConfigCalendario } from '@/server/consultas/calendario'
+import { obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
 
 function mensajeAfectados(afectados: PedidoAfectado[]) {
   const total = afectados.reduce((suma, a) => suma + a.total, 0)

@@ -8,8 +8,8 @@ import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifi
 import { CSS } from '@dnd-kit/utilities'
 import { EtiquetasProducto } from '@/components/admin/productos/EtiquetasProducto'
 import { formatearPrecio } from '@/lib/utils'
-import { reordenarProductosEnCategoria } from '@/server/acciones/productos'
-import type { FilaProductoAdmin } from '@/server/consultas/productos'
+import { reordenarProductosEnCategoria } from '@/server/acciones/catalogo/productos'
+import type { FilaProductoAdmin } from '@/server/consultas/catalogo/productos'
 
 function Fila({ p, posicion }: { p: FilaProductoAdmin; posicion: number }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: p.id })

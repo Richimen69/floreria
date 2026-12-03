@@ -60,11 +60,6 @@ export function TarjetaProducto({
               {producto.sinExistencias ? "Sin existencias" : "Agotado hoy"}
             </span>
           )}
-          {!producto.disponible && (
-            <span className="rounded-full bg-texto px-2.5 py-1 text-[11px] font-semibold text-fondo">
-              Agotado hoy
-            </span>
-          )}
         </div>
       </Link>
 

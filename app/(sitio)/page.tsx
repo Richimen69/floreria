@@ -32,7 +32,7 @@ export default async function InicioPage() {
         {conImagen ? (
           <>
             <ImagenPortada escritorio={a.imagenPortadaUrl!} movil={a.imagenPortadaMovilUrl} />
-            <div className="absolute inset-0 bg-linear-to-t from-black/70 via-black/35 to-black/10" />
+            <div className="absolute inset-0 bg-linear-to-t from-black/10 via-black/20 to-black/10" />
             {/* Oscurece la parte de arriba para que se lea el encabezado */}
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-linear-to-b from-black/50 to-transparent" />
           </>

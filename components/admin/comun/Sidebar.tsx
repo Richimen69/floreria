@@ -22,7 +22,7 @@ const iconos = {
   legales: 'M9 12h6M9 16h6M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v5h5',
   codigos: 'M7 7h.01M7 3h5l9 9-7 7-9-9V5a2 2 0 012-2z',
   comisiones: 'M12 8c-2.2 0-4 1.1-4 2.5S9.8 13 12 13s4 1.1 4 2.5-1.8 2.5-4 2.5m0-10V6m0 12v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z',
-
+  tablero: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
 }
 
 function Icono({ d, clase = 'h-[18px] w-[18px]' }: { d: string; clase?: string }) {
@@ -46,6 +46,7 @@ const enlaces = [
   { href: '/admin/legales', texto: 'Textos legales', icono: iconos.legales },
   { href: '/admin/codigos', texto: 'Códigos', icono: iconos.codigos },
   { href: '/admin/comisiones', texto: 'Comisiones', icono: iconos.comisiones },
+  { href: '/admin/tablero', texto: 'Tablero', icono: iconos.tablero },
 ]
 
 type Props = {

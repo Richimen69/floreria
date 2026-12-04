@@ -12,6 +12,7 @@ import {
   pedidoEnCamino,
   pedidoEntregado,
   pedidoRecibidoMercadoPago,
+  pedidoRecibidoWhatsapp,
   facturaEmitida,
   pedidoNoEntregado,
   cambioFechaEntrega,
@@ -21,6 +22,8 @@ import {
 import { fechaLarga } from '@/lib/fechas'
 import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { enlaceWhatsapp } from '@/lib/whatsapp'
+import { formatearPrecio } from '@/lib/utils'
 
 
 
@@ -64,6 +67,12 @@ export async function notificarPedidoCreado(id: number) {
   if (p.compradorEmail) {
     if (p.metodoPago === 'mercadopago') {
       await enviarCorreo({ para: p.compradorEmail, responderA: a.email, ...pedidoRecibidoMercadoPago(marca, pedido, horaLimite) })
+    } else if (p.metodoPago === 'whatsapp') {
+      const urlWhatsapp = enlaceWhatsapp(
+        a.whatsapp,
+        `Hola, quiero acordar el pago de mi pedido ${p.folio} por ${formatearPrecio(p.totalCentavos)}.`,
+      )
+      await enviarCorreo({ para: p.compradorEmail, responderA: a.email, ...pedidoRecibidoWhatsapp(marca, pedido, horaLimite, urlWhatsapp) })
     } else if (a.clabe) {
       await enviarCorreo({
         para: p.compradorEmail,
@@ -73,7 +82,8 @@ export async function notificarPedidoCreado(id: number) {
     }
   }
   if (a.correoAvisos) {
-    await enviarCorreo({ para: a.correoAvisos, ...avisoFloreria(marca, 'Nuevo pedido', pedido, `${ADMIN}/pedidos/${id}`) })
+    const titulo = p.metodoPago === 'whatsapp' ? 'Nuevo pedido · acordar pago por WhatsApp' : 'Nuevo pedido'
+    await enviarCorreo({ para: a.correoAvisos, ...avisoFloreria(marca, titulo, pedido, `${ADMIN}/pedidos/${id}`) })
   }
 }
 

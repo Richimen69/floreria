@@ -11,7 +11,7 @@ export const estadoTrabajo = pgEnum('estado_trabajo', ['pendiente', 'proceso', '
 export const origenPedido = pgEnum('origen_pedido', ['web', 'whatsapp', 'telefono', 'redes', 'tienda'])
 export const tipoEntrega = pgEnum('tipo_entrega', ['envio', 'recoger'])
 export const tipoLugar = pgEnum('tipo_lugar', ['casa', 'hotel', 'oficina', 'hospital', 'funeraria'])
-export const metodoPago = pgEnum('metodo_pago', ['transferencia', 'mercadopago'])
+export const metodoPago = pgEnum('metodo_pago', ['transferencia', 'mercadopago', 'whatsapp'])
 export const folioPedidosSeq = pgSequence('folio_pedidos_seq', { startWith: 1 })
 export const pedidos = pgTable(
     'pedidos',
@@ -26,7 +26,7 @@ export const pedidos = pgTable(
         estadoPago: estadoPago('estado_pago').notNull().default('pendiente'),
         estadoTrabajo: estadoTrabajo('estado_trabajo').notNull().default('pendiente'),
         metodoPago: metodoPago('metodo_pago').notNull().default('transferencia'),
-        pagoVenceEn: timestamp('pago_vence_en', { withTimezone: true }), // límite para subir el comprobante
+        pagoVenceEn: timestamp('pago_vence_en', { withTimezone: true }), // límite para pagar (transferencia o WhatsApp)
         mpPreferenciaId: text('mp_preferencia_id'), // el "enlace de pago" creado en Mercado Pago
         mpPagoId: text('mp_pago_id'),               // el pago aprobado (o el último intento)
         mpEstado: text('mp_estado'),                // último estado reportado por Mercado Pago

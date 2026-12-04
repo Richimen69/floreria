@@ -28,12 +28,15 @@ export const ajustesSitio = pgTable(
     imagenPortadaUrl: text("imagen_portada_url"),
     imagenPortadaMovilUrl: text('imagen_portada_movil_url'),
     quienesSomos: text("quienes_somos"),
+
+    // Pagos
     transferenciaActiva: boolean('transferencia_activa').notNull().default(false),
     banco: text('banco'),
     titularCuenta: text('titular_cuenta'),
     clabe: text('clabe'),
-    plazoPagoMinutos: integer('plazo_pago_minutos').notNull().default(120),
+    plazoPagoMinutos: integer('plazo_pago_minutos').notNull().default(120), // aplica a transferencia y WhatsApp
     mercadoPagoActivo: boolean('mercado_pago_activo').notNull().default(false),
+    whatsappPagoActivo: boolean('whatsapp_pago_activo').notNull().default(false), // "Acordar pago por WhatsApp"
 
     // Contacto
     whatsapp: text("whatsapp"),

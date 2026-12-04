@@ -30,6 +30,7 @@ async function Contenido() {
             pago={{
                 transferencia: a.transferenciaActiva,
                 mercadoPago: a.mercadoPagoActivo && mercadoPagoDisponible(),
+                whatsapp: a.whatsappPagoActivo && Boolean(a.whatsapp),
                 banco: a.banco,
                 plazoMinutos: a.plazoPagoMinutos,
             }}

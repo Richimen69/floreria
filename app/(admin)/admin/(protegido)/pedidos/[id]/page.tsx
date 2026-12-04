@@ -69,7 +69,7 @@ async function Contenido({ params }: Props) {
             <div className="grid max-w-5xl gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="space-y-5">
                     <Seccion titulo="Entrega">
-                        <p className="text-base font-semibold capitalize text-texto">{fechaLarga(p.fechaEntrega)} · {p.bloqueInicio} a {p.bloqueFin}</p>
+                        <p className="text-base font-semibold text-texto first-letter:uppercase">{fechaLarga(p.fechaEntrega)} · {p.bloqueInicio} a {p.bloqueFin}</p>
                         {p.estadoTrabajo !== 'entregado' && p.estadoTrabajo !== 'cancelado' && (
                             <CambiarFechaEntrega pedidoId={p.id} hoy={ahora.fecha} resaltar={p.estadoTrabajo === 'reprogramacion'} />
                         )}
@@ -260,6 +260,29 @@ async function Contenido({ params }: Props) {
                                     <ResolverPagoMP id={p.id} />
                                 </div>
                             )}
+                        </Seccion>
+                    ) : p.metodoPago === 'whatsapp' ? (
+                        <Seccion titulo="Pago acordado por WhatsApp">
+                            <div className="space-y-1">
+                                <p><span className="text-texto-suave">Monto a cobrar:</span> <strong>{formatearPrecio(p.totalCentavos)}</strong></p>
+                                <p><span className="text-texto-suave">Folio:</span> <span className="font-mono">{p.folio}</span></p>
+                                {p.pagoVenceEn && p.estadoPago === 'pendiente' && (
+                                    <p><span className="text-texto-suave">Plazo hasta:</span> {formatoFechaHora.format(p.pagoVenceEn)}</p>
+                                )}
+                            </div>
+                            {p.estadoPago === 'pendiente' && (
+                                <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+                                    El cliente debe escribirte por WhatsApp para acordar el pago. Cuando lo recibas (y lo confirmes en tu banco o en caja),
+                                    márcalo como <strong>Pagado</strong> en Estado. Si no se paga antes del plazo, el pedido se cancela solo.
+                                </p>
+                            )}
+                            <BotonWhatsapp
+                                href={whatsappMexico(
+                                    p.compradorTelefono,
+                                    `Hola ${p.compradorNombre}, te escribimos de la florería para acordar el pago de tu pedido ${p.folio} por ${formatearPrecio(p.totalCentavos)}.`,
+                                )}
+                                texto="Escribir al cliente para cobrar"
+                            />
                         </Seccion>
                     ) : (
                         <Seccion titulo="Pago por transferencia">

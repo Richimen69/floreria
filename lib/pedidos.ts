@@ -46,6 +46,7 @@ export const ESTADOS_MERCADO_PAGO: Record<string, string> = {
 export const METODOS_PAGO: Record<string, string> = {
     transferencia: 'Transferencia',
     mercadopago: 'Mercado Pago',
+    whatsapp: 'Acordar por WhatsApp',
 }
 
 export type EstadoTrabajo = keyof typeof ESTADOS_TRABAJO
@@ -62,7 +63,7 @@ export function whatsappMexico(telefono: string | null, mensaje?: string) {
 }
 
 type EstadoActual = { estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo; metodoPago?: string }
-// Hacia dónde puede moverse cada estado (cancelar es una acción aparte)
+
 // Hacia dónde puede moverse cada estado (cancelar es una acción aparte)
 export const FLUJO_TRABAJO: Record<EstadoTrabajo, EstadoTrabajo[]> = {
     pendiente: ['proceso'],
@@ -74,7 +75,7 @@ export const FLUJO_TRABAJO: Record<EstadoTrabajo, EstadoTrabajo[]> = {
 }
 
 export const FLUJO_PAGO: Record<EstadoPago, EstadoPago[]> = {
-    pendiente: ['pagado'],                  // el admin puede registrar un pago recibido por otra vía
+    pendiente: ['pagado'],                  // el admin registra un pago recibido por otra vía (o acordado por WhatsApp)
     en_revision: ['pagado', 'rechazado'],   // tras revisar el comprobante
     pagado: ['reembolsado'],
     rechazado: [],
@@ -84,7 +85,6 @@ export const FLUJO_PAGO: Record<EstadoPago, EstadoPago[]> = {
 }
 
 const ORDEN_TRABAJO: EstadoTrabajo[] = ['pendiente', 'proceso', 'en_ruta', 'reprogramacion', 'entregado']
-
 
 export function esRetroceso(de: EstadoTrabajo, a: EstadoTrabajo) {
     return ORDEN_TRABAJO.indexOf(a) < ORDEN_TRABAJO.indexOf(de)

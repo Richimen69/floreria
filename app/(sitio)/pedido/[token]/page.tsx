@@ -11,6 +11,7 @@ import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
 import { PagoTransferencia } from '@/components/sitio/pedido/PagoTransferencia'
 import { PagoMercadoPago } from '@/components/sitio/pedido/PagoMercadoPago'
+import { PagoWhatsapp } from '@/components/sitio/pedido/PagoWhatsapp'
 import { ESTADOS_PAGO } from '@/lib/pedidos'
 import { EsperarConfirmacion } from '@/components/sitio/pedido/EsperarConfirmacion'
 import { ReprogramarEntrega } from '@/components/sitio/pedido/ReprogramarEntrega'
@@ -40,6 +41,13 @@ async function Detalle({ params, searchParams }: Props) {
 
     const pago = ESTADOS_PAGO[p.estadoPago]
     const esMercadoPago = p.metodoPago === 'mercadopago'
+    const esWhatsapp = p.metodoPago === 'whatsapp'
+    const whatsappPago = esWhatsapp
+        ? enlaceWhatsapp(
+            ajustes.whatsapp,
+            `Hola, quiero acordar el pago de mi pedido ${p.folio} por ${formatearPrecio(p.totalCentavos)}.`,
+        )
+        : null
 
     return (
         <div className="mx-auto max-w-2xl space-y-6 px-4 pt-8 sm:px-6 sm:pt-12">
@@ -89,6 +97,16 @@ async function Detalle({ params, searchParams }: Props) {
                 />
             )}
 
+            {/* ───────── Acordar pago por WhatsApp ───────── */}
+            {p.estadoPago === 'pendiente' && esWhatsapp && p.pagoVenceEn && whatsappPago && (
+                <PagoWhatsapp
+                    folio={p.folio}
+                    totalCentavos={p.totalCentavos}
+                    venceEn={p.pagoVenceEn.toISOString()}
+                    enlace={whatsappPago}
+                />
+            )}
+
             {p.estadoPago === 'en_revision' && (
                 <p className="rounded-tarjeta bg-blue-50 p-4 text-center text-sm text-blue-900">
                     {esMercadoPago
@@ -131,7 +149,7 @@ async function Detalle({ params, searchParams }: Props) {
                 <div className="space-y-3 rounded-tarjeta bg-red-50 p-5 text-center text-sm text-red-900">
                     <p>
                         {p.estadoPago === 'vencido'
-                            ? esMercadoPago
+                            ? esMercadoPago || esWhatsapp
                                 ? 'No se completó el pago a tiempo, así que el pedido se canceló y el horario se liberó.'
                                 : 'No recibimos tu comprobante a tiempo, así que el pedido se canceló y el horario se liberó.'
                             : `No pudimos confirmar tu pago${p.motivoRechazo ? `: ${p.motivoRechazo}` : '.'} El pedido se canceló.`}

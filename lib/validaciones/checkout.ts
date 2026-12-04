@@ -82,7 +82,7 @@ export const esquemaFinal = z.object({
     compradorTelefono: telefono('Escribe tu celular de 10 dígitos'),
     notas: opcional(300),
     aceptaLegales: z.string().optional().transform((v) => v === 'on'),
-    metodoPago: z.enum(['transferencia', 'mercadopago'], { error: 'Elige cómo quieres pagar' }),
+    metodoPago: z.enum(['transferencia', 'mercadopago', 'whatsapp'], { error: 'Elige cómo quieres pagar' }),
     codigo: z
         .string()
         .trim()

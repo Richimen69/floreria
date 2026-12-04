@@ -298,7 +298,7 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
             />
           </Seccion>
 
-          <Seccion titulo="Pago por transferencia" descripcion="Datos que verá el cliente para pagar.">
+          <Seccion titulo="Formas de pago" descripcion="Cómo pueden pagarte tus clientes al hacer su pedido.">
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
               <input type="checkbox" name="transferenciaActiva" defaultChecked={ajustes.transferenciaActiva} className="mt-0.5 h-4 w-4 accent-primario" />
               <span>
@@ -311,11 +311,11 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
             <Campo nombre="clabe" etiqueta="CLABE interbancaria" valor={ajustes.clabe} error={err('clabe')} ayuda="18 dígitos" />
             <Campo
               nombre="plazoPagoMinutos"
-              etiqueta="Plazo para subir comprobante (minutos)"
+              etiqueta="Plazo para pagar (minutos)"
               tipo="number"
               valor={String(ajustes.plazoPagoMinutos)}
               error={err('plazoPagoMinutos')}
-              ayuda="120 = 2 horas. Nunca pasa del cierre del horario elegido"
+              ayuda="Aplica a transferencia y WhatsApp. 120 = 2 horas. Nunca pasa del cierre del horario elegido"
             />
 
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
@@ -325,6 +325,19 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
                 <span className="block text-xs text-texto-suave">Tarjeta de crédito, débito o saldo de Mercado Pago. Se confirman solos, sin revisar comprobantes.</span>
               </span>
             </label>
+
+            <div className="space-y-1 md:col-span-2">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4">
+                <input type="checkbox" name="whatsappPagoActivo" defaultChecked={ajustes.whatsappPagoActivo} className="mt-0.5 h-4 w-4 accent-primario" />
+                <span>
+                  <span className="block text-sm font-medium text-texto">Acordar pago por WhatsApp</span>
+                  <span className="block text-xs text-texto-suave">
+                    El cliente confirma su pedido y te escribe para acordar el pago. Tú lo marcas como pagado en el panel. Usa el número de WhatsApp de Contacto.
+                  </span>
+                </span>
+              </label>
+              {err('whatsappPagoActivo') && <p className="text-xs text-red-700">{err('whatsappPagoActivo')}</p>}
+            </div>
           </Seccion>
 
           <Seccion titulo="Facturación" descripcion="Permite que el cliente pida factura al comprar.">

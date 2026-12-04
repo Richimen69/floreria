@@ -41,6 +41,7 @@ const coordenadas = z
 export const esquemaAjustes = z.object({
   nombre: z.string().trim().min(1, 'El nombre es obligatorio').max(100),
   mercadoPagoActivo: z.string().optional().transform((v) => v === 'on'),
+  whatsappPagoActivo: z.string().optional().transform((v) => v === 'on'),
   correoAvisos: z
     .string()
     .trim()
@@ -96,6 +97,16 @@ export const esquemaAjustes = z.object({
   tiktokUrl: urlOpcional,
 
 })
+  .superRefine((d, ctx) => {
+    // Sin número de WhatsApp no hay con quién acordar el pago
+    if (d.whatsappPagoActivo && !d.whatsapp) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['whatsappPagoActivo'],
+        message: 'Para acordar pagos por WhatsApp, primero escribe el número de WhatsApp en Contacto',
+      })
+    }
+  })
   .transform(({ coordenadas, ...resto }) => ({
     ...resto,
     latitud: coordenadas?.lat ?? null,

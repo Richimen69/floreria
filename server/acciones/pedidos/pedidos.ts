@@ -41,7 +41,9 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   const metodoActivo =
     datos.metodoPago === 'mercadopago'
       ? ajustes.mercadoPagoActivo && mercadoPagoDisponible()
-      : ajustes.transferenciaActiva
+      : datos.metodoPago === 'whatsapp'
+        ? ajustes.whatsappPagoActivo && Boolean(ajustes.whatsapp)
+        : ajustes.transferenciaActiva
   if (!metodoActivo) {
     return { ok: false, mensaje: 'Ese método de pago no está disponible. Elige otro.', errores: { metodoPago: ['No disponible'] } }
   }

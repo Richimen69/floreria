@@ -58,7 +58,7 @@ function Bloque({ titulo, descripcion, children }: { titulo: string; descripcion
 type Props = {
     whatsapp: string | null
     usuario: { nombre: string; email: string; telefono: string }
-    pago: { transferencia: boolean; mercadoPago: boolean; banco: string | null; plazoMinutos: number }
+    pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number }
     legales: { slug: string; titulo: string }[]
     direcciones: DireccionConColonia[]
     facturacion: { activa: boolean; constanciaObligatoria: boolean; aviso: string | null }
@@ -116,10 +116,10 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
     const [regimen, setRegimen] = useState(datosFiscales[0]?.regimen ?? '')
     const [uso, setUso] = useState(datosFiscales[0]?.uso ?? 'G03')
 
-    const [metodo, setMetodo] = useState<'transferencia' | 'mercadopago'>(
-        pago.mercadoPago && !pago.transferencia ? 'mercadopago' : 'transferencia',
+    const [metodo, setMetodo] = useState<'transferencia' | 'mercadopago' | 'whatsapp'>(
+        pago.transferencia ? 'transferencia' : pago.mercadoPago ? 'mercadopago' : 'whatsapp',
     )
-    const hayMetodos = pago.transferencia || pago.mercadoPago
+    const hayMetodos = pago.transferencia || pago.mercadoPago || pago.whatsapp
 
     useEffect(() => {
         if (estado.items.length === 0) return
@@ -786,12 +786,32 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
                                                 </span>
                                             </label>
                                         )}
+                                        {pago.whatsapp && (
+                                            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 has-checked:border-primario has-checked:bg-primario-suave">
+                                                <input
+                                                    type="radio"
+                                                    name="metodoPago"
+                                                    value="whatsapp"
+                                                    checked={metodo === 'whatsapp'}
+                                                    onChange={() => setMetodo('whatsapp')}
+                                                    className="mt-0.5 accent-primario"
+                                                />
+                                                <span>
+                                                    <span className="block text-sm font-semibold text-texto">Acordar pago por WhatsApp</span>
+                                                    <span className="block text-xs text-texto-suave">
+                                                        Al confirmar, escríbenos por WhatsApp y acordamos contigo la forma de pago.
+                                                    </span>
+                                                </span>
+                                            </label>
+                                        )}
                                     </div>
 
                                     <p className={`rounded-xl p-3 text-sm ${minutosParaPagar < 20 ? 'bg-red-50 text-red-800' : 'bg-fondo text-texto-suave'}`}>
                                         {metodo === 'mercadopago'
                                             ? <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para completar el pago.</>
-                                            : <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para transferir y subir tu comprobante.</>}
+                                            : metodo === 'whatsapp'
+                                                ? <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para acordar y realizar el pago por WhatsApp.</>
+                                                : <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para transferir y subir tu comprobante.</>}
                                         {' '}Si no se completa a tiempo, el pedido se cancela y el horario se libera.
                                         {minutosParaPagar < 20 && ' Es poco tiempo: si no alcanzas, elige un horario más tarde.'}
                                     </p>
@@ -815,7 +835,7 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
                                             </p>
                                         )}
                                         {c.dia && c.bloqueElegido && (
-                                            <p className="capitalize">{fechaLarga(c.dia.fecha)}, {c.bloqueElegido.inicio} a {c.bloqueElegido.fin}</p>
+                                            <p className="first-letter:uppercase">{fechaLarga(c.dia.fecha)}, {c.bloqueElegido.inicio} a {c.bloqueElegido.fin}</p>
                                         )}
                                     </div>
                                     <button type="button" onClick={() => irA(1)} className="shrink-0 font-medium text-primario hover:underline">Editar</button>

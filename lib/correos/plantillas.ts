@@ -142,7 +142,7 @@ export function pedidoCancelado(m: Marca, ped: PedidoCorreo, motivo: 'rechazado'
     const url = `${m.sitioUrl}/pedido/${ped.token}`
     const explicacion =
         motivo === 'vencido'
-            ? 'No recibimos tu comprobante a tiempo, así que el pedido se canceló y el horario se liberó.'
+            ? 'No se completó el pago a tiempo, así que el pedido se canceló y el horario se liberó.'
             : motivo === 'rechazado'
                 ? `No pudimos confirmar tu pago${detalle ? `: ${escapar(detalle)}` : '.'}`
                 : `Tu pedido fue cancelado${detalle ? `: ${escapar(detalle)}` : '.'}`
@@ -221,6 +221,21 @@ export function pedidoRecibidoMercadoPago(m: Marca, ped: PedidoCorreo, horaLimit
             resumenPedido(ped),
         ),
         texto: `Recibimos tu pedido ${ped.folio}. Si aún no pagas, completa el pago antes de las ${horaLimite} en: ${url}`,
+    }
+}
+
+export function pedidoRecibidoWhatsapp(m: Marca, ped: PedidoCorreo, horaLimite: string, urlWhatsapp: string | null) {
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    return {
+        asunto: `Pedido ${ped.folio} recibido: acordemos tu pago`,
+        html: plantilla(
+            m,
+            `¡Gracias, ${ped.compradorNombre}!`,
+            p(`Recibimos tu pedido <strong>${escapar(ped.folio)}</strong>. Para confirmarlo, escríbenos por WhatsApp y acordamos contigo el pago <strong>antes de las ${escapar(horaLimite)}</strong>. Si no se completa a tiempo, el pedido se cancela y el horario se libera.`) +
+            boton(urlWhatsapp ?? url, urlWhatsapp ? 'Escribir por WhatsApp' : 'Ver mi pedido', m.color) +
+            resumenPedido(ped),
+        ),
+        texto: `Recibimos tu pedido ${ped.folio}. Escríbenos por WhatsApp para acordar el pago de ${formatearPrecio(ped.totalCentavos)} antes de las ${horaLimite}${urlWhatsapp ? `: ${urlWhatsapp}` : ''}. Tu pedido: ${url}`,
     }
 }
 

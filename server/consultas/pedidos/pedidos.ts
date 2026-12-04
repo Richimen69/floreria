@@ -15,6 +15,7 @@ export async function obtenerPedidoPorToken(token: string) {
     const items = await db.select().from(pedidoItems).where(eq(pedidoItems.pedidoId, pedido.id)).orderBy(asc(pedidoItems.id))
     return { ...pedido, items }
 }
+
 export async function listarPedidosDeUsuario(usuarioId: string) {
     await connection()
 
@@ -33,7 +34,11 @@ export async function listarPedidosDeUsuario(usuarioId: string) {
         SELECT string_agg(pi.cantidad || ' × ' || pi.nombre, ', ' ORDER BY pi.id)
         FROM pedido_items pi WHERE pi.pedido_id = pedidos.id
       ), '')`,
-            imagen: sql<string | null>`(SELECT pi.imagen FROM pedido_items pi WHERE pi.pedido_id = pedidos.id ORDER BY pi.id LIMIT 1)`,
+            // Fotos de todos los artículos, en el orden en que se agregaron
+            imagenes: sql<string[]>`coalesce((
+        SELECT array_agg(pi.imagen ORDER BY pi.id)
+        FROM pedido_items pi WHERE pi.pedido_id = pedidos.id AND pi.imagen IS NOT NULL
+      ), '{}')`,
         })
         .from(pedidos)
         .where(eq(pedidos.usuarioId, usuarioId))

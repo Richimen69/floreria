@@ -142,7 +142,7 @@ async function Detalle({ params, searchParams }: Props) {
 
             <section className="space-y-3 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
                 <h2 className="font-titulos text-lg font-semibold text-texto">Entrega</h2>
-                <p className="capitalize text-texto">{fechaLarga(p.fechaEntrega)}, de {p.bloqueInicio} a {p.bloqueFin}</p>
+                <p className="text-texto first-letter:uppercase">{fechaLarga(p.fechaEntrega)}, de {p.bloqueInicio} a {p.bloqueFin}</p>
                 <p className="text-texto-suave">
                     Para {p.destinatarioNombre} · {p.destinatarioTelefono}
                     <br />
@@ -174,14 +174,20 @@ async function Detalle({ params, searchParams }: Props) {
 
             <section className="space-y-3 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
                 <h2 className="font-titulos text-lg font-semibold text-texto">Productos</h2>
-                <ul className="space-y-2">
+                <ul className="space-y-3">
                     {p.items.map((i) => (
-                        <li key={i.id} className="flex justify-between gap-3">
-                            <span className="text-texto">
+                        <li key={i.id} className="flex items-center gap-3">
+                            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-primario-suave">
+                                {i.imagen && (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={i.imagen} alt="" className="h-full w-full object-cover" />
+                                )}
+                            </div>
+                            <span className="min-w-0 flex-1 text-texto">
                                 {i.cantidad} × {i.nombre}
                                 {i.disenoNombre && <span className="block text-xs text-texto-suave">Diseño: {i.disenoNombre}</span>}
                             </span>
-                            <span className="text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
+                            <span className="shrink-0 text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
                         </li>
                     ))}
                 </ul>

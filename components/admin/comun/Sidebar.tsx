@@ -23,6 +23,7 @@ const iconos = {
   codigos: 'M7 7h.01M7 3h5l9 9-7 7-9-9V5a2 2 0 012-2z',
   comisiones: 'M12 8c-2.2 0-4 1.1-4 2.5S9.8 13 12 13s4 1.1 4 2.5-1.8 2.5-4 2.5m0-10V6m0 12v2m9-8a9 9 0 11-18 0 9 9 0 0118 0z',
   tablero: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  clientes: 'M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75',
 }
 
 function Icono({ d, clase = 'h-[18px] w-[18px]' }: { d: string; clase?: string }) {
@@ -43,6 +44,7 @@ const enlaces = [
   { href: '/admin/inventario', texto: 'Inventario', icono: iconos.inventario },
   { href: '/admin/envios', texto: 'Zonas de envío', icono: iconos.envios },
   { href: '/admin/pedidos', texto: 'Pedidos', icono: iconos.pedidos },
+  { href: '/admin/clientes', texto: 'Clientes', icono: iconos.clientes },
   { href: '/admin/legales', texto: 'Textos legales', icono: iconos.legales },
   { href: '/admin/codigos', texto: 'Códigos', icono: iconos.codigos },
   { href: '/admin/comisiones', texto: 'Comisiones', icono: iconos.comisiones },

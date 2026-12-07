@@ -21,7 +21,7 @@ import {
 } from '@/lib/correos/plantillas'
 import { fechaLarga } from '@/lib/fechas'
 import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
-import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA } from '@/lib/entregas'
 import { enlaceWhatsapp } from '@/lib/whatsapp'
 import { formatearPrecio } from '@/lib/utils'
 
@@ -128,7 +128,17 @@ export async function notificarAvanceTrabajo(id: number, estado: 'en_ruta' | 'en
   const d = await cargar(id)
   if (!d?.p.compradorEmail) return
 
-  const correo = estado === 'en_ruta' ? pedidoEnCamino(d.marca, d.pedido) : pedidoEntregado(d.marca, d.pedido)
+  const correo =
+    estado === 'en_ruta'
+      ? pedidoEnCamino(d.marca, d.pedido)
+      : pedidoEntregado(d.marca, d.pedido, {
+        recibio: d.p.entregaRecibio,
+        parentesco: d.p.entregaParentesco ? (PARENTESCOS_ENTREGA[d.p.entregaParentesco] ?? d.p.entregaParentesco) : null,
+        nota: d.p.entregaNota,
+        fechaHora: d.p.entregadoEn
+          ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(d.p.entregadoEn)
+          : null,
+      })
   await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...correo })
 }
 

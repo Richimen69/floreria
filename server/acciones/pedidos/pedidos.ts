@@ -1,10 +1,10 @@
 'use server'
 
-import { and, count, eq, sql } from 'drizzle-orm'
+import { and, count, eq, inArray, sql } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { after } from 'next/server'
 import { db } from '@/db'
-import { colonias, pedidoEventos, pedidoItems, pedidos, user, zonasEnvio } from '@/db/schema'
+import { colonias, pedidoEventos, pedidoItems, pedidos, productos, user, zonasEnvio } from '@/db/schema'
 import { instanteAcapulco, restarMinutos } from '@/lib/fechas'
 import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
 import { obtenerSesion } from '@/lib/permisos'
@@ -92,6 +92,17 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   const preparada = await prepararFactura(formData, ajustes, sesion.user.id)
   if (!preparada.ok) return { ok: false, mensaje: preparada.mensaje, errores: preparada.errores }
   const factura = preparada.factura
+
+  // Ficha técnica de cada producto: se copia al pedido y nunca viaja al navegador
+  const idsProductos = [...new Set(cotizacion.lineas.map((l) => l.productoId))]
+  const fichas = new Map(
+    (
+      await db
+        .select({ id: productos.id, ficha: productos.fichaTecnica })
+        .from(productos)
+        .where(inArray(productos.id, idsProductos))
+    ).map((f) => [f.id, f.ficha]),
+  )
 
   try {
     const { id, token, folio, descontoExistencias, totalPedido } = await db.transaction(async (tx) => {
@@ -195,6 +206,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           subtotalCentavos: l.subtotal,
           enOferta: l.enOferta,
           deTemporada: l.deTemporada,
+          fichaTecnica: fichas.get(l.productoId) ?? null,
         })),
       )
 

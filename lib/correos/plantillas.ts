@@ -196,16 +196,25 @@ export function pedidoEnCamino(m: Marca, ped: PedidoCorreo) {
     }
 }
 
-export function pedidoEntregado(m: Marca, ped: PedidoCorreo) {
+export type DatosEntrega = { recibio: string | null; parentesco: string | null; nota: string | null; fechaHora: string | null }
+
+export function pedidoEntregado(m: Marca, ped: PedidoCorreo, entrega: DatosEntrega) {
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    const recibio = entrega.recibio ? `${entrega.recibio}${entrega.parentesco ? ` (${entrega.parentesco})` : ''}` : null
     return {
         asunto: `Pedido entregado · ${ped.folio}`,
         html: plantilla(
             m,
             '¡Tu pedido fue entregado!',
-            p(`Entregamos tu pedido <strong>${escapar(ped.folio)}</strong>${ped.destinatarioNombre ? ` a ${escapar(ped.destinatarioNombre)}` : ''}. Gracias por confiar en nosotros.`) +
-            boton(`${m.sitioUrl}/catalogo`, 'Ver más arreglos', m.color),
+            p(`Entregamos tu pedido <strong>${escapar(ped.folio)}</strong>. Gracias por confiar en nosotros.`) +
+            filas([
+                ...(entrega.fechaHora ? [['Entregado', entrega.fechaHora] as [string, string]] : []),
+                ...(recibio ? [['Recibió', recibio] as [string, string]] : []),
+                ...(entrega.nota ? [['Notas del repartidor', entrega.nota] as [string, string]] : []),
+            ]) +
+            boton(url, 'Ver mi pedido', m.color),
         ),
-        texto: `Entregamos tu pedido ${ped.folio}${ped.destinatarioNombre ? ` a ${ped.destinatarioNombre}` : ''}. ¡Gracias por tu compra!`,
+        texto: `Entregamos tu pedido ${ped.folio}.${recibio ? ` Recibió: ${recibio}.` : ''}${entrega.nota ? ` Notas: ${entrega.nota}.` : ''} Detalles: ${url}`,
     }
 }
 

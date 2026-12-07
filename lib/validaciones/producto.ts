@@ -32,6 +32,12 @@ export const esquemaProducto = z
       .trim()
       .max(2000)
       .transform((v) => (v === "" ? null : v)),
+    fichaTecnica: z
+      .string()
+      .trim()
+      .max(2000, "Máximo 2000 caracteres")
+      .optional()
+      .transform((v) => (v ? v : null)),
     categoriaIds: listaIds.min(1, "Elige al menos una categoría"),
     complementoIds: listaIds.max(12, "Máximo 12 complementos"),
     precio: pesosACentavos.refine((v) => v > 0, "El precio debe ser mayor a 0"),

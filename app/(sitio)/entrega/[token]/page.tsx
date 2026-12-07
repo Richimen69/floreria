@@ -7,7 +7,7 @@ import { PinRepartidor } from '@/components/sitio/entrega/PinRepartidor'
 import { RegistroEntrega } from '@/components/sitio/entrega/RegistroEntrega'
 import { db } from '@/db'
 import { pedidoItems, pedidos } from '@/db/schema'
-import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA } from '@/lib/entregas'
 import { fechaLarga } from '@/lib/fechas'
 import { LUGARES } from '@/lib/lugares'
 import { ESTADOS_TRABAJO } from '@/lib/pedidos'
@@ -52,6 +52,8 @@ async function Contenido({ params }: Props) {
             estadoTrabajo: pedidos.estadoTrabajo,
             estadoPago: pedidos.estadoPago,
             entregadoEn: pedidos.entregadoEn,
+            entregaRecibio: pedidos.entregaRecibio,
+            entregaParentesco: pedidos.entregaParentesco,
             noEntregaMotivo: pedidos.noEntregaMotivo,
         })
         .from(pedidos)
@@ -79,7 +81,7 @@ async function Contenido({ params }: Props) {
             </div>
 
             <section className="space-y-2 rounded-tarjeta border border-borde bg-superficie p-5 text-base">
-                <p className="font-semibold capitalize text-texto">{fechaLarga(p.fechaEntrega)} · {p.bloqueInicio} a {p.bloqueFin}</p>
+                <p className="font-semibold text-texto first-letter:uppercase">{fechaLarga(p.fechaEntrega)} · {p.bloqueInicio} a {p.bloqueFin}</p>
                 <p className="text-texto">
                     <span className="text-texto-suave">Recibe: </span>{p.destinatarioNombre}
                 </p>
@@ -114,13 +116,24 @@ async function Contenido({ params }: Props) {
             {p.estadoTrabajo === 'entregado' ? (
                 <p className="rounded-tarjeta bg-green-600 p-5 text-center text-lg font-semibold text-white">
                     ✓ Entregado{p.entregadoEn && ` el ${formatoHora.format(p.entregadoEn)}`}
+                    {p.entregaRecibio && (
+                        <span className="mt-1 block text-sm font-normal">
+                            Recibió {p.entregaRecibio}
+                            {p.entregaParentesco && ` (${PARENTESCOS_ENTREGA[p.entregaParentesco] ?? p.entregaParentesco})`}
+                        </span>
+                    )}
                 </p>
             ) : p.estadoTrabajo === 'reprogramacion' ? (
                 <p className="rounded-tarjeta bg-red-600 p-5 text-center text-lg font-semibold text-white">
                     No entregado: {MOTIVOS_NO_ENTREGA[p.noEntregaMotivo ?? ''] ?? 'sin motivo'}
                 </p>
             ) : p.estadoPago === 'pagado' && (p.estadoTrabajo === 'proceso' || p.estadoTrabajo === 'en_ruta') ? (
-                <RegistroEntrega token={token} motivos={MOTIVOS_NO_ENTREGA} />
+                <RegistroEntrega
+                    token={token}
+                    motivos={MOTIVOS_NO_ENTREGA}
+                    parentescos={PARENTESCOS_ENTREGA}
+                    destinatarioNombre={p.destinatarioNombre ?? ''}
+                />
             ) : (
                 <p className="rounded-tarjeta bg-amber-100 p-5 text-center text-base font-semibold text-amber-950">
                     Este pedido todavía no está listo para entregarse. Consulta con la florería.

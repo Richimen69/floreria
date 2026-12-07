@@ -1,0 +1,1 @@
+ALTER TYPE "public"."tipo_lugar" ADD VALUE 'departamento' BEFORE 'hotel';

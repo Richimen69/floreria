@@ -17,7 +17,7 @@ import { ResolverPagoMP } from '@/components/admin/pedidos/ResolverPagoMP'
 import { ESTADOS_MERCADO_PAGO } from '@/lib/pedidos'
 import { SubirFactura } from '@/components/admin/pedidos/SubirFactura'
 import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
-import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA } from '@/lib/entregas'
 import { CambiarFechaEntrega } from '@/components/admin/pedidos/CambiarFechaEntrega'
 import { ahoraEnAcapulco } from '@/server/calendario'
 
@@ -160,10 +160,14 @@ async function Contenido({ params }: Props) {
 
                             {p.entregadoEn && (
                                 <div className="space-y-2 rounded-xl border-2 border-green-200 bg-green-50 p-4 text-green-900">
-                                    <p className="font-semibold">
-                                        Entregado · {formatoFechaHora.format(p.entregadoEn)}
-                                        {p.entregaRecibio && ` · recibió ${p.entregaRecibio}`}
-                                    </p>
+                                    <p className="font-semibold">Entregado · {formatoFechaHora.format(p.entregadoEn)}</p>
+                                    {p.entregaRecibio && (
+                                        <p>
+                                            Recibió: {p.entregaRecibio}
+                                            {p.entregaParentesco && ` (${PARENTESCOS_ENTREGA[p.entregaParentesco] ?? p.entregaParentesco})`}
+                                        </p>
+                                    )}
+                                    {p.entregaNota && <p>Notas (las ve el cliente): {p.entregaNota}</p>}
                                     {p.entregaFotoKey && (
                                         <a href={`/admin/pedidos/${p.id}/archivo?tipo=entrega`} target="_blank" rel="noopener noreferrer">
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -176,18 +180,28 @@ async function Contenido({ params }: Props) {
                     )}
 
                     <Seccion titulo="Productos">
-                        <ul className="space-y-2">
+                        <ul className="space-y-3">
                             {p.items.map((i) => (
-                                <li key={i.id} className="flex items-center gap-3">
-                                    <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-primario-suave">
-                                        {i.imagen && (
-                                            // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={i.imagen} alt="" className="h-full w-full object-cover" />
-                                        )}
-                                    </span>
-                                    <span className="flex-1 text-texto"><strong>{i.cantidad} ×</strong> {i.nombre}</span>
-                                    {i.disenoNombre && <p className="text-xs font-medium text-primario">Diseño: {i.disenoNombre}</p>}
-                                    <span className="text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
+                                <li key={i.id} className="space-y-2">
+                                    <div className="flex items-center gap-3">
+                                        <span className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-primario-suave">
+                                            {i.imagen && (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={i.imagen} alt="" className="h-full w-full object-cover" />
+                                            )}
+                                        </span>
+                                        <span className="min-w-0 flex-1 text-texto">
+                                            <strong>{i.cantidad} ×</strong> {i.nombre}
+                                            {i.disenoNombre && <span className="block text-xs font-medium text-primario">Diseño: {i.disenoNombre}</span>}
+                                        </span>
+                                        <span className="shrink-0 text-texto">{formatearPrecio(i.subtotalCentavos)}</span>
+                                    </div>
+                                    {i.fichaTecnica && (
+                                        <div className="ml-15 rounded-xl bg-fondo p-3 text-xs text-texto">
+                                            <p className="mb-1 font-semibold uppercase tracking-wide text-texto-suave">Ficha técnica</p>
+                                            <p className="whitespace-pre-line">{i.fichaTecnica}</p>
+                                        </div>
+                                    )}
                                 </li>
                             ))}
                         </ul>

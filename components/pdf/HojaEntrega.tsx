@@ -12,7 +12,7 @@ export type DatosHoja = {
   zona: string | null
   tarjeta: { enBlanco: boolean; para: string | null; mensaje: string | null; firma: string | null; anonimo: boolean }
   notas: string | null
-  productos: { cantidad: number; nombre: string; diseno: string | null; imagen: string | null }[]
+  productos: { cantidad: number; nombre: string; diseno: string | null; imagen: string | null; ficha: string | null }[]
   qr: string | null
   floreria: { nombre: string; telefonos: string }
   impresoEn: string
@@ -47,6 +47,7 @@ const s = StyleSheet.create({
   colFoto: { width: 80, padding: 6 },
   colDescripcion: { flex: 1, padding: 6 },
   foto: { width: 64, height: 64, objectFit: 'cover' },
+  ficha: { marginTop: 5, padding: 5, backgroundColor: '#f4f4f4', borderRadius: 3 },
   firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   firma: { width: '45%', borderTopWidth: 1, borderColor: '#111', paddingTop: 4, fontSize: 8, textAlign: 'center' },
   repartidor: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#111', padding: 8, marginTop: 16 },
@@ -165,6 +166,12 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
             <View style={s.colDescripcion}>
               <Text style={{ fontSize: 10 }}>{p.nombre}</Text>
               {p.diseno && <Text style={{ fontSize: 10, fontFamily: 'Helvetica-Bold', marginTop: 2 }}>Diseño: {p.diseno}</Text>}
+              {p.ficha && (
+                <View style={s.ficha}>
+                  <Text style={s.etiqueta}>Ficha técnica</Text>
+                  <Text style={{ fontSize: 8.5, lineHeight: 1.35 }}>{p.ficha}</Text>
+                </View>
+              )}
             </View>
           </View>
         ))}

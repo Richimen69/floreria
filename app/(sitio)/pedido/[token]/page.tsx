@@ -15,7 +15,7 @@ import { PagoWhatsapp } from '@/components/sitio/pedido/PagoWhatsapp'
 import { ESTADOS_PAGO } from '@/lib/pedidos'
 import { EsperarConfirmacion } from '@/components/sitio/pedido/EsperarConfirmacion'
 import { ReprogramarEntrega } from '@/components/sitio/pedido/ReprogramarEntrega'
-import { MOTIVOS_NO_ENTREGA } from '@/lib/entregas'
+import { MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA } from '@/lib/entregas'
 import { enlaceWhatsapp } from '@/lib/whatsapp'
 import { opcionesReprogramacion } from '@/server/reprogramacion'
 import { SeguimientoPedido } from '@/components/sitio/pedido/SeguimientoPedido'
@@ -57,6 +57,22 @@ async function Detalle({ params, searchParams }: Props) {
                 <h1 className="font-titulos text-4xl font-semibold tracking-wide text-texto">{p.folio}</h1>
                 <span className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${pago.clase}`}>{pago.texto}</span>
             </div>
+
+            {p.estadoTrabajo === 'entregado' && p.entregaRecibio && (
+                <section className="space-y-1 rounded-tarjeta border-2 border-green-300 bg-green-50 p-5 text-sm text-green-900">
+                    <h2 className="font-titulos text-xl font-semibold">Tu pedido fue entregado</h2>
+                    {p.entregadoEn && (
+                        <p>
+                            {new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(p.entregadoEn)}
+                        </p>
+                    )}
+                    <p>
+                        Recibió: <strong>{p.entregaRecibio}</strong>
+                        {p.entregaParentesco && ` (${PARENTESCOS_ENTREGA[p.entregaParentesco] ?? p.entregaParentesco})`}
+                    </p>
+                    {p.entregaNota && <p>Notas del repartidor: {p.entregaNota}</p>}
+                </section>
+            )}
 
             {p.estadoTrabajo === 'reprogramacion' && (
                 <section className="space-y-4 rounded-tarjeta border-2 border-red-300 bg-red-50 p-5">

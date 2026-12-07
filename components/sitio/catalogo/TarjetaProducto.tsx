@@ -1,9 +1,10 @@
-import Image from "next/image";
+import { ImagenCarga } from "@/components/sitio/comun/ImagenCarga";
 import { formatearPrecio } from "@/lib/utils";
 import type { ProductoPublico } from "@/server/consultas/catalogo/catalogo";
 import Link from "next/link";
 import { fechaCorta } from "@/lib/fechas";
 import { BotonAgregar } from "@/components/sitio/catalogo/BotonAgregar";
+import { AmpliarFotos } from "@/components/sitio/catalogo/AmpliarFotos";
 import { ViewTransition } from "react";
 
 export function TarjetaProducto({
@@ -19,7 +20,7 @@ export function TarjetaProducto({
   const enOferta = producto.enOferta;
 
   const foto = imagen && (
-    <Image
+    <ImagenCarga
       src={imagen}
       alt={producto.nombre}
       fill
@@ -30,9 +31,10 @@ export function TarjetaProducto({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-tarjeta border border-borde bg-superficie transition-shadow hover:shadow-md">
+      <div className="relative">
       <Link
         href={`/producto/${producto.slug}`}
-        className="relative aspect-square overflow-hidden bg-primario-suave"
+        className="relative block aspect-square overflow-hidden bg-primario-suave"
       >
         {conTransicion && foto ? (
           <ViewTransition
@@ -62,6 +64,9 @@ export function TarjetaProducto({
           )}
         </div>
       </Link>
+      {/* Fuera del enlace: la lupa abre el visor, la foto sigue llevando al producto */}
+      <AmpliarFotos imagenes={producto.imagenes} nombre={producto.nombre} />
+      </div>
 
       <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
         <h3 className="text-sm font-medium leading-snug text-texto sm:text-base">

@@ -5,14 +5,27 @@ import { useState, useTransition } from 'react'
 import { comprimirFoto } from '@/lib/comprimir-foto'
 import { registrarEntrega, registrarNoEntrega } from '@/server/acciones/pedidos/entregas'
 
-type Props = { token: string; motivos: Record<string, string> }
+type Props = {
+  token: string
+  motivos: Record<string, string>
+  parentescos: Record<string, string>
+  destinatarioNombre: string
+}
 
-export function RegistroEntrega({ token, motivos }: Props) {
+export function RegistroEntrega({ token, motivos, parentescos, destinatarioNombre }: Props) {
   const router = useRouter()
   const [modo, setModo] = useState<'elegir' | 'entregado' | 'no_entregado'>('elegir')
   const [foto, setFoto] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [recibio, setRecibio] = useState('')
+  const [parentesco, setParentesco] = useState('')
+
+  function elegirParentesco(valor: string) {
+    setParentesco(valor)
+    // Si recibió el mismo destinatario, se llena su nombre para ahorrar tiempo
+    if (valor === 'destinatario' && !recibio.trim()) setRecibio(destinatarioNombre)
+  }
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
   const [enviando, iniciar] = useTransition()
 
@@ -70,10 +83,41 @@ export function RegistroEntrega({ token, motivos }: Props) {
       {modo === 'entregado' ? (
         <>
           {campoFoto}
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-semibold text-texto">¿Quién recibió?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {Object.entries(parentescos).map(([valor, texto]) => (
+                <label
+                  key={valor}
+                  className="flex cursor-pointer items-center gap-2 rounded-xl border border-borde bg-superficie p-3 text-sm has-checked:border-green-600 has-checked:bg-green-50"
+                >
+                  <input
+                    type="radio"
+                    name="parentesco"
+                    value={valor}
+                    checked={parentesco === valor}
+                    onChange={() => elegirParentesco(valor)}
+                    className="h-4 w-4 accent-green-600"
+                  />
+                  {texto}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <input
             name="recibio"
-            placeholder="¿Quién recibió? (opcional)"
+            value={recibio}
+            onChange={(e) => setRecibio(e.target.value)}
+            placeholder="Nombre de quien recibió"
             maxLength={80}
+            autoComplete="off"
+            className="w-full rounded-xl border border-borde bg-white px-4 py-3 text-base text-texto outline-none focus:border-primario"
+          />
+          <textarea
+            name="notaEntrega"
+            rows={2}
+            maxLength={300}
+            placeholder="Notas (opcional). El cliente las verá"
             className="w-full rounded-xl border border-borde bg-white px-4 py-3 text-base text-texto outline-none focus:border-primario"
           />
         </>
@@ -110,7 +154,11 @@ export function RegistroEntrega({ token, motivos }: Props) {
 
       <button
         type="submit"
-        disabled={enviando || (modo === 'entregado' && !foto) || (modo === 'no_entregado' && !motivo)}
+        disabled={
+          enviando ||
+          (modo === 'entregado' && (!foto || !parentesco || recibio.trim().length < 2)) ||
+          (modo === 'no_entregado' && !motivo)
+        }
         className={`w-full rounded-full px-6 py-4 text-base font-semibold text-white disabled:opacity-50 ${modo === 'entregado' ? 'bg-green-600' : 'bg-red-600'}`}
       >
         {enviando ? 'Guardando…' : modo === 'entregado' ? 'Confirmar entrega' : 'Registrar no entregado'}

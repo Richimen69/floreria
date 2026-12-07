@@ -184,6 +184,22 @@ export function FormProducto({
         </Seccion>
 
         <Seccion
+          titulo="Ficha técnica"
+          descripcion="Solo uso interno: se ve en el panel y en la hoja de entrega, nunca en el sitio."
+        >
+          <Campo
+            nombre="fichaTecnica"
+            etiqueta="Materiales y armado"
+            valor={producto?.fichaTecnica ?? ""}
+            error={err("fichaTecnica")}
+            multilinea
+            ancho
+            placeholder={"12 rosas rojas de 60 cm\n3 varas de eucalipto\nPapel coreano negro\nListón satinado rojo"}
+            ayuda="Escribe un material por renglón. Los pedidos guardan la ficha que tenía el producto al momento de la compra"
+          />
+        </Seccion>
+
+        <Seccion
           titulo="Fotos"
           descripcion="Buenas fotos venden más; usa luz natural y fondo limpio."
         >

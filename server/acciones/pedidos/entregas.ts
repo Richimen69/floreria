@@ -8,7 +8,7 @@ import { after } from 'next/server'
 import sharp from 'sharp'
 import { db } from '@/db'
 import { pedidoEventos, pedidos } from '@/db/schema'
-import { DIAS_PARA_REPROGRAMAR, MOTIVOS_NO_ENTREGA, pinCorrecto } from '@/lib/entregas'
+import { DIAS_PARA_REPROGRAMAR, MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA, pinCorrecto } from '@/lib/entregas'
 import { sumarDias } from '@/lib/fechas'
 import { subirArchivoPrivadoR2 } from '@/lib/r2'
 import { COOKIE_REPARTIDOR, DURACION_SESION_MS, crearSesionRepartidor, sesionRepartidorValida } from '@/lib/sesion-repartidor'
@@ -94,6 +94,13 @@ export async function registrarEntrega(token: string, formData: FormData): Promi
         return { ok: false, mensaje: 'Este pedido no está listo para registrarse como entregado' }
     }
 
+    // Quién recibió y su parentesco son obligatorios; las notas, opcionales (las ve el cliente)
+    const recibio = String(formData.get('recibio') ?? '').trim().slice(0, 80)
+    if (recibio.length < 2) return { ok: false, mensaje: 'Escribe el nombre de quien recibió' }
+    const parentesco = String(formData.get('parentesco') ?? '')
+    if (!(parentesco in PARENTESCOS_ENTREGA)) return { ok: false, mensaje: 'Elige quién recibió' }
+    const notaEntrega = String(formData.get('notaEntrega') ?? '').trim().slice(0, 300) || null
+
     let foto: string | null
     try {
         foto = await procesarFoto(formData.get('foto'), 'entregas', p.id)
@@ -102,22 +109,27 @@ export async function registrarEntrega(token: string, formData: FormData): Promi
     }
     if (!foto) return { ok: false, mensaje: 'Toma la foto de la entrega' }
 
-    const recibio = String(formData.get('recibio') ?? '').trim().slice(0, 80) || null
-
     const actualizado = await db.transaction(async (tx) => {
         const [actual] = await tx.select({ estado: pedidos.estadoTrabajo }).from(pedidos).where(eq(pedidos.id, p.id)).for('update')
         if (!actual || !['proceso', 'en_ruta'].includes(actual.estado)) return false
 
         await tx
             .update(pedidos)
-            .set({ estadoTrabajo: 'entregado', entregadoEn: new Date(), entregaFotoKey: foto, entregaRecibio: recibio })
+            .set({
+                estadoTrabajo: 'entregado',
+                entregadoEn: new Date(),
+                entregaFotoKey: foto,
+                entregaRecibio: recibio,
+                entregaParentesco: parentesco,
+                entregaNota: notaEntrega,
+            })
             .where(eq(pedidos.id, p.id))
         await tx.insert(pedidoEventos).values({
             pedidoId: p.id,
             tipo: 'trabajo',
             de: actual.estado,
             a: 'entregado',
-            nota: `Registrado por el repartidor${recibio ? ` · recibió ${recibio}` : ''}`,
+            nota: `Registrado por el repartidor · recibió ${recibio} (${PARENTESCOS_ENTREGA[parentesco]})${notaEntrega ? ` · ${notaEntrega}` : ''}`,
         })
         return true
     })

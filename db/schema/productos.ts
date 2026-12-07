@@ -19,6 +19,7 @@ export const productos = pgTable("productos", {
   nombre: text("nombre").notNull(),
   slug: text("slug").notNull().unique(),
   descripcion: text("descripcion"),
+  fichaTecnica: text("ficha_tecnica"), // solo uso interno: panel y hoja de entrega
 
   precioCentavos: integer("precio_centavos").notNull(),
   precioOfertaCentavos: integer("precio_oferta_centavos"),

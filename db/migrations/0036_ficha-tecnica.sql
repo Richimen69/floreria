@@ -1,0 +1,1 @@
+ALTER TABLE "pedido_items" ADD COLUMN "ficha_tecnica" text;

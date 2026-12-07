@@ -10,7 +10,7 @@ export const estadoPago = pgEnum('estado_pago', [
 export const estadoTrabajo = pgEnum('estado_trabajo', ['pendiente', 'proceso', 'en_ruta', 'reprogramacion', 'entregado', 'cancelado'])
 export const origenPedido = pgEnum('origen_pedido', ['web', 'whatsapp', 'telefono', 'redes', 'tienda'])
 export const tipoEntrega = pgEnum('tipo_entrega', ['envio', 'recoger'])
-export const tipoLugar = pgEnum('tipo_lugar', ['casa', 'hotel', 'oficina', 'hospital', 'funeraria'])
+export const tipoLugar = pgEnum('tipo_lugar', ['casa', 'departamento', 'hotel', 'oficina', 'hospital', 'funeraria'])
 export const metodoPago = pgEnum('metodo_pago', ['transferencia', 'mercadopago', 'whatsapp'])
 export const folioPedidosSeq = pgSequence('folio_pedidos_seq', { startWith: 1 })
 export const pedidos = pgTable(
@@ -107,7 +107,9 @@ export const pedidos = pgTable(
         tokenEntrega: uuid('token_entrega').notNull().defaultRandom().unique(), // lo lleva el QR de la hoja
         entregadoEn: timestamp('entregado_en', { withTimezone: true }),
         entregaFotoKey: text('entrega_foto_key'), // foto de evidencia en el bucket privado
-        entregaRecibio: text('entrega_recibio'), // nombre de quien recibió (opcional)
+        entregaRecibio: text('entrega_recibio'), // nombre de quien recibió
+        entregaParentesco: text('entrega_parentesco'), // clave de PARENTESCOS_ENTREGA
+        entregaNota: text('entrega_nota'), // notas del repartidor; las ve el cliente
         // Intento fallido
         noEntregaMotivo: text('no_entrega_motivo'),
         noEntregaNota: text('no_entrega_nota'),
@@ -139,6 +141,7 @@ export const pedidoItems = pgTable('pedido_items', {
     deTemporada: boolean('de_temporada').notNull().default(false),
     diseno: text('diseno'),                // URL de la foto del diseño elegido
     disenoNombre: text('diseno_nombre'),
+    fichaTecnica: text('ficha_tecnica'),
 })
 
 export type Pedido = typeof pedidos.$inferSelect

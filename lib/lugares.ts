@@ -1,4 +1,4 @@
-export const TIPOS_LUGAR = ['casa', 'hotel', 'oficina', 'hospital', 'funeraria'] as const
+export const TIPOS_LUGAR = ['casa', 'departamento', 'hotel', 'oficina', 'hospital', 'funeraria'] as const
 export type TipoLugar = (typeof TIPOS_LUGAR)[number]
 
 type ConfigLugar = {
@@ -10,6 +10,12 @@ type ConfigLugar = {
 
 export const LUGARES: Record<TipoLugar, ConfigLugar> = {
   casa: { texto: 'Casa', nombre: null, detalle: null, relaciones: null },
+  departamento: {
+    texto: 'Departamento o condominio',
+    nombre: 'Nombre del condominio o edificio',
+    detalle: { etiqueta: 'Torre y número de departamento', obligatorio: true },
+    relaciones: null,
+  },
   hotel: {
     texto: 'Hotel',
     nombre: 'Nombre del hotel',

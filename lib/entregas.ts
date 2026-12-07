@@ -10,6 +10,18 @@ export const MOTIVOS_NO_ENTREGA: Record<string, string> = {
   otro: 'Otro motivo',
 }
 
+// Quién recibió el pedido respecto al destinatario
+export const PARENTESCOS_ENTREGA: Record<string, string> = {
+  destinatario: 'El destinatario',
+  familiar: 'Familiar',
+  pareja: 'Pareja',
+  amigo: 'Amigo(a)',
+  vecino: 'Vecino(a)',
+  companero: 'Compañero(a) de trabajo',
+  recepcion: 'Recepción o caseta',
+  otro: 'Otro',
+}
+
 export const DIAS_PARA_REPROGRAMAR = 2
 
 // El PIN se guarda como "sal:hash"; comparar es lento a propósito (scrypt) para dificultar adivinarlo

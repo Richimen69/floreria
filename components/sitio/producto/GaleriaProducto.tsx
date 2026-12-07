@@ -1,8 +1,10 @@
 'use client'
 
 import Image from 'next/image'
-import { ViewTransition, useState } from 'react'
+import { ViewTransition, useCallback, useState } from 'react'
 import { useDiseno } from '@/components/sitio/producto/DisenoProducto'
+import { VisorImagenes } from '@/components/sitio/comun/VisorImagenes'
+import { ImagenCarga } from '@/components/sitio/comun/ImagenCarga'
 
 type Elemento = { tipo: 'imagen'; url: string } | { tipo: 'video'; url: string; poster: string | null }
 
@@ -21,6 +23,8 @@ export function GaleriaProducto({ id, imagenes, nombre, video, eligeDiseno = fal
     ...(video ? [{ tipo: 'video' as const, url: video.url, poster: video.poster }] : []),
   ]
   const [actual, setActual] = useState(0)
+  const [visor, setVisor] = useState(false)
+  const cerrarVisor = useCallback(() => setVisor(false), [])
 
   // Si se elige un diseño desde el selector, mostrar esa foto (patrón de React para ajustar estado al cambiar un valor)
   const elegido = diseno?.elegido ?? null
@@ -48,9 +52,30 @@ export function GaleriaProducto({ id, imagenes, nombre, video, eligeDiseno = fal
     <div className="space-y-3">
       <div className="relative aspect-square overflow-hidden rounded-tarjeta bg-primario-suave">
         {seleccionado.tipo === 'imagen' ? (
-          <ViewTransition name={`foto-producto-${id}`} share="foto-producto">
-            <Image src={seleccionado.url} alt={nombre} fill priority sizes="(max-width: 768px) 100vw, 50vw" className="object-cover" />
-          </ViewTransition>
+          <button
+            type="button"
+            onClick={() => setVisor(true)}
+            aria-label="Ver foto en grande"
+            className="absolute inset-0 cursor-zoom-in"
+          >
+            <ViewTransition name={`foto-producto-${id}`} share="foto-producto">
+              {/* La primera foto se muestra de inmediato; al cambiar de foto, la nueva pulsa mientras carga */}
+              <ImagenCarga
+                key={seleccionado.url}
+                src={seleccionado.url}
+                alt={nombre}
+                fill
+                priority={actual === 0}
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </ViewTransition>
+            <span className="pointer-events-none absolute right-3 bottom-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]" aria-hidden>
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+              </svg>
+            </span>
+          </button>
         ) : (
           <video
             key={seleccionado.url}
@@ -79,7 +104,7 @@ export function GaleriaProducto({ id, imagenes, nombre, video, eligeDiseno = fal
               }`}
             >
               {el.tipo === 'imagen' ? (
-                <Image src={el.url} alt="" fill sizes="20vw" className="object-cover" />
+                <ImagenCarga src={el.url} alt="" fill sizes="20vw" className="object-cover" />
               ) : (
                 <>
                   {el.poster ? (
@@ -99,6 +124,15 @@ export function GaleriaProducto({ id, imagenes, nombre, video, eligeDiseno = fal
             </button>
           ))}
         </div>
+      )}
+
+      {visor && seleccionado.tipo === 'imagen' && (
+        <VisorImagenes
+          imagenes={imagenes}
+          nombre={nombre}
+          inicial={Math.max(0, imagenes.indexOf(seleccionado.url))}
+          onCerrar={cerrarVisor}
+        />
       )}
     </div>
   )

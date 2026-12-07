@@ -54,6 +54,7 @@ export async function datosHojaEntrega(p: Pedido, a: Ajustes): Promise<DatosHoja
       nombre: i.nombre,
       diseno: i.disenoNombre,
       imagen: i.imagen ? await imagenParaPdf(i.imagen) : null,
+      ficha: i.fichaTecnica,
     })),
   )
 

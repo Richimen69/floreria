@@ -9,6 +9,7 @@ import { whatsappMexico } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { obtenerPedidoAdmin } from '@/server/consultas/pedidos/pedidos-admin'
 import { AccionesPedido } from '@/components/admin/pedidos/AccionesPedido'
+import { AdjuntarComprobante } from '@/components/admin/pedidos/AdjuntarComprobante'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO, DETALLES_MERCADO_PAGO } from '@/lib/pedidos'
 import { urlTemporalPrivada } from '@/lib/r2'
 import { MapaInteractivo } from '@/components/sitio/comun/MapaInteractivo'
@@ -56,6 +57,35 @@ async function Contenido({ params }: Props) {
     const lugar = LUGARES[p.tipoLugar]
 
     const ajustes = await obtenerAjustes()
+
+    // Comprobante de pago: lo sube el cliente o lo adjunta la florería (transferencia y WhatsApp)
+    const comprobante = (
+        <div className="space-y-2">
+            {urlComprobante ? (
+                <>
+                    {p.comprobanteTipo?.startsWith('image/') ? (
+                        <a href={urlComprobante} target="_blank" rel="noopener noreferrer">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={urlComprobante} alt="Comprobante de pago" className="max-h-96 w-full rounded-xl border border-borde object-contain" />
+                        </a>
+                    ) : (
+                        <a href={urlComprobante} target="_blank" rel="noopener noreferrer" className="font-medium text-primario hover:underline">
+                            Abrir comprobante (PDF)
+                        </a>
+                    )}
+                    {p.comprobanteSubidoEn && <p className="text-xs text-texto-suave">Subido {formatoFechaHora.format(p.comprobanteSubidoEn)}</p>}
+                    {p.estadoPago === 'en_revision' && (
+                        <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
+                            Antes de registrar el pago, confirma en tu banca en línea (o en caja) que llegó el monto exacto. Los comprobantes pueden alterarse.
+                        </p>
+                    )}
+                </>
+            ) : (
+                <p className="text-texto-suave">{p.estadoPago === 'pendiente' ? 'El cliente aún no sube su comprobante.' : 'Sin comprobante.'}</p>
+            )}
+            <AdjuntarComprobante pedidoId={p.id} reemplazar={Boolean(p.comprobanteKey)} />
+        </div>
+    )
     const hayUbicacion = p.entregaLatitud != null && p.entregaLongitud != null
 
     return (
@@ -297,6 +327,7 @@ async function Contenido({ params }: Props) {
                                 )}
                                 texto="Escribir al cliente para cobrar"
                             />
+                            {comprobante}
                         </Seccion>
                     ) : (
                         <Seccion titulo="Pago por transferencia">
@@ -309,33 +340,12 @@ async function Contenido({ params }: Props) {
                                 {p.motivoRechazo && <p className="text-red-700">Rechazado: {p.motivoRechazo}</p>}
                             </div>
 
-                            {urlComprobante ? (
-                                <div className="space-y-2">
-                                    {p.comprobanteTipo?.startsWith('image/') ? (
-                                        <a href={urlComprobante} target="_blank" rel="noopener noreferrer">
-                                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                                            <img src={urlComprobante} alt="Comprobante de pago" className="max-h-96 w-full rounded-xl border border-borde object-contain" />
-                                        </a>
-                                    ) : (
-                                        <a href={urlComprobante} target="_blank" rel="noopener noreferrer" className="font-medium text-primario hover:underline">
-                                            Abrir comprobante (PDF)
-                                        </a>
-                                    )}
-                                    {p.comprobanteSubidoEn && <p className="text-xs text-texto-suave">Subido {formatoFechaHora.format(p.comprobanteSubidoEn)}</p>}
-                                    {p.estadoPago === 'en_revision' && (
-                                        <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">
-                                            Antes de registrar el pago, confirma en tu banca en línea que llegó el monto exacto con este folio. Los comprobantes pueden alterarse.
-                                        </p>
-                                    )}
-                                </div>
-                            ) : (
-                                <p className="text-texto-suave">{p.estadoPago === 'pendiente' ? 'El cliente aún no sube su comprobante.' : 'Sin comprobante.'}</p>
-                            )}
+                            {comprobante}
                         </Seccion>
                     )}
 
                     <Seccion titulo="Estado">
-                        <AccionesPedido pedidoId={p.id} estadoPago={p.estadoPago} estadoTrabajo={p.estadoTrabajo} />
+                        <AccionesPedido pedidoId={p.id} estadoPago={p.estadoPago} estadoTrabajo={p.estadoTrabajo} metodoPago={p.metodoPago} />
                     </Seccion>
                     <Seccion titulo="Cliente">
                         <p className="text-texto">{p.compradorNombre}</p>
@@ -359,7 +369,7 @@ async function Contenido({ params }: Props) {
                                 const texto =
                                     e.tipo === 'creado' ? 'Pedido recibido'
                                         : e.tipo === 'cancelado' ? 'Pedido cancelado'
-                                            : `${e.tipo === 'pago' ? 'Pago' : 'Trabajo'}: ${nombre(e.de)} → ${nombre(e.a)}`
+                                            : `${e.tipo === 'pago' || e.tipo === 'vencido' ? 'Pago' : 'Trabajo'}: ${nombre(e.de)} → ${nombre(e.a)}`
                                 return (
                                     <li key={e.id} className="text-xs">
                                         <p className="font-medium text-texto">{texto}</p>

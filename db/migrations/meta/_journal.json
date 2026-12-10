@@ -267,6 +267,13 @@
       "when": 1796604026548,
       "tag": "0037_ficha-tecnica",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796925712178,
+      "tag": "0038_plazo-whatsapp",
+      "breakpoints": true
     }
   ]
 }

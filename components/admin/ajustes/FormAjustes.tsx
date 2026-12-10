@@ -315,7 +315,7 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
               tipo="number"
               valor={String(ajustes.plazoPagoMinutos)}
               error={err('plazoPagoMinutos')}
-              ayuda="Aplica a transferencia y WhatsApp. 120 = 2 horas. Nunca pasa del cierre del horario elegido"
+              ayuda="Aplica a transferencia y Mercado Pago. 120 = 2 horas. Nunca pasa del cierre del horario elegido"
             />
 
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
@@ -338,6 +338,14 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
               </label>
               {err('whatsappPagoActivo') && <p className="text-xs text-red-700">{err('whatsappPagoActivo')}</p>}
             </div>
+            <Campo
+              nombre="plazoWhatsappHoras"
+              etiqueta="Plazo para pagar por WhatsApp (horas)"
+              tipo="number"
+              valor={String(ajustes.plazoWhatsappHoras)}
+              error={err('plazoWhatsappHoras')}
+              ayuda="24 = un día. Nunca pasa del cierre del horario elegido"
+            />
           </Seccion>
 
           <Seccion titulo="Facturación" descripcion="Permite que el cliente pida factura al comprar.">

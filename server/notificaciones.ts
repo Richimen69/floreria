@@ -55,9 +55,8 @@ async function cargar(id: number) {
   return { p, a, marca, pedido }
 }
 
-export async function notificarPedidoCreado(id: number) {
-  const d = await cargar(id)
-  if (!d) return
+// Correo al cliente con las instrucciones para pagar según el método elegido
+async function enviarInstruccionesPago(d: NonNullable<Awaited<ReturnType<typeof cargar>>>) {
   const { p, a, marca, pedido } = d
 
   const horaLimite = p.pagoVenceEn
@@ -81,10 +80,25 @@ export async function notificarPedidoCreado(id: number) {
       })
     }
   }
+}
+
+export async function notificarPedidoCreado(id: number) {
+  const d = await cargar(id)
+  if (!d) return
+  const { p, a, marca, pedido } = d
+
+  await enviarInstruccionesPago(d)
   if (a.correoAvisos) {
     const titulo = p.metodoPago === 'whatsapp' ? 'Nuevo pedido · acordar pago por WhatsApp' : 'Nuevo pedido'
     await enviarCorreo({ para: a.correoAvisos, ...avisoFloreria(marca, titulo, pedido, `${ADMIN}/pedidos/${id}`) })
   }
+}
+
+// Pedido reactivado con un plazo nuevo: se le reenvían al cliente las instrucciones de pago
+export async function notificarNuevoPlazo(id: number) {
+  const d = await cargar(id)
+  if (!d) return
+  await enviarInstruccionesPago(d)
 }
 
 export async function notificarComprobanteSubido(id: number) {

@@ -1,0 +1,1 @@
+ALTER TABLE "ajustes_sitio" ADD COLUMN "plazo_whatsapp_horas" integer DEFAULT 24 NOT NULL;

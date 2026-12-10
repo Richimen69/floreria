@@ -88,7 +88,9 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   const envio = colonia.costo
 
   const cierreBloque = Date.parse(instanteAcapulco(fecha, restarMinutos(bloque.inicio, bloque.minutosCierre)))
-  const pagoVenceEn = new Date(Math.min(Date.now() + ajustes.plazoPagoMinutos * 60_000, cierreBloque))
+  // WhatsApp tiene su propio plazo (en horas); transferencia y Mercado Pago usan el de minutos
+  const plazoMinutos = datos.metodoPago === 'whatsapp' ? ajustes.plazoWhatsappHoras * 60 : ajustes.plazoPagoMinutos
+  const pagoVenceEn = new Date(Math.min(Date.now() + plazoMinutos * 60_000, cierreBloque))
   const preparada = await prepararFactura(formData, ajustes, sesion.user.id)
   if (!preparada.ok) return { ok: false, mensaje: preparada.mensaje, errores: preparada.errores }
   const factura = preparada.factura

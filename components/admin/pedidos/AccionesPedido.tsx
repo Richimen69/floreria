@@ -13,15 +13,15 @@ import {
   type EstadoPago,
   type EstadoTrabajo,
 } from '@/lib/pedidos'
-import { cambiarEstado, cancelarPedido, rechazarPago } from '@/server/acciones/pedidos/pedidos-admin'
+import { cambiarEstado, cancelarPedido, rechazarPago, reactivarPedido } from '@/server/acciones/pedidos/pedidos-admin'
 
-type Props = { pedidoId: number; estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo }
+type Props = { pedidoId: number; estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo; metodoPago: string }
 
 function Insignia({ clase, children }: { clase: string; children: React.ReactNode }) {
   return <span className={`rounded-full px-3 py-1 text-sm font-semibold ${clase}`}>{children}</span>
 }
 
-export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo }: Props) {
+export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo, metodoPago }: Props) {
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
   const [guardando, iniciar] = useTransition()
   const actual = { estadoPago, estadoTrabajo }
@@ -40,6 +40,26 @@ export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo }: Props) {
   }
 
   const impedimentoCancelar = revisarCancelacion(actual)
+
+  // Pedidos que vencieron o se rechazaron (no los de Mercado Pago) se pueden reactivar
+  const reactivable =
+    estadoTrabajo === 'cancelado' && (estadoPago === 'vencido' || estadoPago === 'rechazado') && metodoPago !== 'mercadopago'
+
+  function reactivar(modo: 'pagado' | 'plazo') {
+    let horas = 24
+    if (modo === 'pagado') {
+      if (!confirm('¿Ya verificaste que el cliente pagó? El pedido quedará pagado y se le avisará por correo.')) return
+    } else {
+      const texto = prompt('¿Cuántas horas tendrá el cliente para pagar? (1 a 72)', '24')
+      if (texto === null) return
+      horas = Number(texto)
+    }
+    iniciar(async () => {
+      let r = await reactivarPedido(pedidoId, modo, horas, false)
+      if (!r.ok && r.puedeForzar && confirm(r.mensaje)) r = await reactivarPedido(pedidoId, modo, horas, true)
+      setMensaje({ ok: r.ok, texto: r.mensaje })
+    })
+  }
 
   return (
     <div className="space-y-5">
@@ -111,6 +131,34 @@ export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo }: Props) {
           })}
         </div>
       </div>
+
+      {/* Reactivar */}
+      {reactivable && (
+        <div className="space-y-2 border-t border-borde pt-4">
+          <p className="text-sm font-medium text-texto">Reactivar pedido</p>
+          <p className="text-xs text-texto-suave">
+            Si el cliente sí pagó o necesita más tiempo, el pedido vuelve a su fecha y horario. Se revisa que la franja tenga lugar.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => reactivar('pagado')}
+              className="rounded-full bg-primario px-4 py-2 text-sm font-semibold text-sobre-primario hover:bg-primario-oscuro disabled:opacity-40"
+            >
+              El cliente ya pagó
+            </button>
+            <button
+              type="button"
+              disabled={guardando}
+              onClick={() => reactivar('plazo')}
+              className="rounded-full border border-borde px-4 py-2 text-sm font-medium text-texto hover:border-primario disabled:opacity-40"
+            >
+              Darle más tiempo
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Cancelar */}
       {!impedimentoCancelar && (

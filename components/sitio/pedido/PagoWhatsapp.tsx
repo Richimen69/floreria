@@ -1,20 +1,35 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
+import { subirComprobante } from '@/server/acciones/pedidos/comprobantes'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
 type Props = {
+  token: string
   folio: string
   totalCentavos: number
   venceEn: string
   enlace: string // wa.me con el mensaje ya escrito
 }
 
-export function PagoWhatsapp({ folio, totalCentavos, venceEn, enlace }: Props) {
+export function PagoWhatsapp({ token, folio, totalCentavos, venceEn, enlace }: Props) {
   const router = useRouter()
+  const [error, setError] = useState<string | null>(null)
+  const [subiendo, iniciar] = useTransition()
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const datos = new FormData(e.currentTarget)
+    setError(null)
+    iniciar(async () => {
+      const r = await subirComprobante(token, datos)
+      if (r.ok) router.refresh()
+      else setError(r.mensaje)
+    })
+  }
   const [ahora, setAhora] = useState<number | null>(null) // null en el servidor y en el primer render
 
   // La hora solo se lee en el navegador, después de hidratar
@@ -39,7 +54,11 @@ export function PagoWhatsapp({ folio, totalCentavos, venceEn, enlace }: Props) {
   const total = restante === null ? null : Math.max(0, Math.floor(restante / 1000))
   const tiempo =
     total === null ? '–:––:––' : `${Math.floor(total / 3600)}:${dos(Math.floor((total % 3600) / 60))}:${dos(total % 60)}`
+  // Con plazos largos el límite puede caer otro día: se muestra la fecha completa
   const horaLimite = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
     hour: '2-digit',
     minute: '2-digit',
     timeZone: 'America/Mexico_City',
@@ -50,7 +69,7 @@ export function PagoWhatsapp({ folio, totalCentavos, venceEn, enlace }: Props) {
     <section className="space-y-4 rounded-tarjeta border-2 border-primario/30 bg-superficie p-5">
       <div className={`rounded-xl p-3 text-center ${urgente ? 'bg-red-50 text-red-800' : 'bg-primario-suave text-primario-oscuro'}`}>
         <p className="font-mono text-3xl font-semibold tabular-nums">{tiempo}</p>
-        <p className="text-sm">para acordar y realizar tu pago (hasta las {horaLimite})</p>
+        <p className="text-sm">para acordar y realizar tu pago (hasta el {horaLimite})</p>
       </div>
 
       <div className="space-y-2">
@@ -72,8 +91,30 @@ export function PagoWhatsapp({ folio, totalCentavos, venceEn, enlace }: Props) {
       >
         Escribir por WhatsApp
       </a>
+      <form onSubmit={enviar} className="space-y-3 border-t border-borde pt-4">
+        <label htmlFor="comprobante" className="block text-sm font-medium text-texto">
+          ¿Ya pagaste? Sube tu comprobante <span className="font-normal text-texto-suave">(opcional)</span>
+        </label>
+        <input
+          id="comprobante"
+          name="comprobante"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,application/pdf"
+          required
+          className="block w-full text-sm text-texto-suave file:mr-3 file:rounded-full file:border-0 file:bg-primario-suave file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primario-oscuro"
+        />
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        <button
+          type="submit"
+          disabled={subiendo}
+          className="w-full rounded-full border border-borde px-6 py-3 text-sm font-semibold text-texto hover:border-primario disabled:opacity-60"
+        >
+          {subiendo ? 'Subiendo…' : 'Enviar comprobante'}
+        </button>
+      </form>
+
       <p className="text-center text-xs text-texto-suave">
-        Si no se acuerda el pago antes de las {horaLimite}, el pedido se cancela y el horario se libera.
+        Si no se acuerda el pago antes del {horaLimite}, el pedido se cancela y el horario se libera.
       </p>
     </section>
   )

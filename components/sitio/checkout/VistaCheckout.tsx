@@ -58,7 +58,7 @@ function Bloque({ titulo, descripcion, children }: { titulo: string; descripcion
 type Props = {
     whatsapp: string | null
     usuario: { nombre: string; email: string; telefono: string }
-    pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number }
+    pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number; plazoWhatsappMinutos: number }
     legales: { slug: string; titulo: string }[]
     direcciones: DireccionConColonia[]
     facturacion: { activa: boolean; constanciaObligatoria: boolean; aviso: string | null }
@@ -281,12 +281,24 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
         })
     }
     const ahoraServidor = Date.now() + respuesta!.desfaseMs
+    const plazoElegido = metodo === 'whatsapp' ? pago.plazoWhatsappMinutos : pago.plazoMinutos
     const limitePago = Math.min(
-        ahoraServidor + pago.plazoMinutos * 60_000,
+        ahoraServidor + plazoElegido * 60_000,
         c.cierreBloque ? Date.parse(c.cierreBloque) : Infinity,
     )
     const minutosParaPagar = Math.max(0, Math.floor((limitePago - ahoraServidor) / 60_000))
-    const horaLimite = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Mexico_City' }).format(limitePago)
+    // Si el límite cae otro día, se muestra también la fecha
+    const diaDe = (t: number) => new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeZone: 'America/Mexico_City' }).format(t)
+    const otroDia = diaDe(limitePago) !== diaDe(ahoraServidor)
+    const hasta = otroDia ? 'hasta el' : 'hasta las'
+    const horaLimite = new Intl.DateTimeFormat('es-MX', {
+        ...(otroDia ? { weekday: 'long', day: 'numeric', month: 'long' } : {}),
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'America/Mexico_City',
+    }).format(limitePago)
+    const tiempoParaPagar =
+        minutosParaPagar < 120 ? `${minutosParaPagar} min` : `${Math.floor(minutosParaPagar / 60)} h`
 
     return (
         <div className="space-y-8">
@@ -808,10 +820,10 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
 
                                     <p className={`rounded-xl p-3 text-sm ${minutosParaPagar < 20 ? 'bg-red-50 text-red-800' : 'bg-fondo text-texto-suave'}`}>
                                         {metodo === 'mercadopago'
-                                            ? <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para completar el pago.</>
+                                            ? <>Tendrás {hasta} <strong>{horaLimite}</strong> ({tiempoParaPagar}) para completar el pago.</>
                                             : metodo === 'whatsapp'
-                                                ? <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para acordar y realizar el pago por WhatsApp.</>
-                                                : <>Tendrás hasta las <strong>{horaLimite}</strong> ({minutosParaPagar} min) para transferir y subir tu comprobante.</>}
+                                                ? <>Tendrás {hasta} <strong>{horaLimite}</strong> ({tiempoParaPagar}) para acordar y realizar el pago por WhatsApp.</>
+                                                : <>Tendrás {hasta} <strong>{horaLimite}</strong> ({tiempoParaPagar}) para transferir y subir tu comprobante.</>}
                                         {' '}Si no se completa a tiempo, el pedido se cancela y el horario se libera.
                                         {minutosParaPagar < 20 && ' Es poco tiempo: si no alcanzas, elige un horario más tarde.'}
                                     </p>

@@ -37,6 +37,7 @@ export const ajustesSitio = pgTable(
     plazoPagoMinutos: integer('plazo_pago_minutos').notNull().default(120), // aplica a transferencia y WhatsApp
     mercadoPagoActivo: boolean('mercado_pago_activo').notNull().default(false),
     whatsappPagoActivo: boolean('whatsapp_pago_activo').notNull().default(false), // "Acordar pago por WhatsApp"
+    plazoWhatsappHoras: integer('plazo_whatsapp_horas').notNull().default(24),
 
     // Contacto
     whatsapp: text("whatsapp"),

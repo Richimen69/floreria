@@ -33,6 +33,7 @@ async function Contenido() {
                 whatsapp: a.whatsappPagoActivo && Boolean(a.whatsapp),
                 banco: a.banco,
                 plazoMinutos: a.plazoPagoMinutos,
+                plazoWhatsappMinutos: a.plazoWhatsappHoras * 60,
             }}
             legales={legales}
             direcciones={direcciones}

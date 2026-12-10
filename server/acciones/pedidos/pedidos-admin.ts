@@ -6,9 +6,17 @@ import { db } from '@/db'
 import { pedidoEventos, pedidos } from '@/db/schema'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO, revisarCambio, revisarCancelacion } from '@/lib/pedidos'
 import { requireAdmin } from '@/lib/permisos'
-import { devolverExistencias } from '@/server/existencias'
-import { notificarAvanceTrabajo, notificarCancelacion, notificarPagoConfirmado, notificarCambioFecha } from '@/server/notificaciones'
-import { and, count, eq, ne, sql } from 'drizzle-orm'
+import { ErrorExistencias, descontarExistencias, devolverExistencias } from '@/server/existencias'
+import {
+  notificarAvanceTrabajo,
+  notificarCancelacion,
+  notificarPagoConfirmado,
+  notificarCambioFecha,
+  notificarNuevoPlazo,
+} from '@/server/notificaciones'
+import { and, count, eq, isNotNull, ne, sql } from 'drizzle-orm'
+import { pedidoItems } from '@/db/schema'
+import { claveBloque } from '@/lib/calendario'
 import { fechaLarga, sumarDias } from '@/lib/fechas'
 import { ahoraEnAcapulco, diaDeEntrega, pedidoOcupaCupo } from '@/server/calendario'
 import { obtenerConfigCalendario } from '@/server/consultas/calendario/calendario'
@@ -270,6 +278,135 @@ export async function reprogramarDesdePanel(
   } catch (error) {
     if (error instanceof ErrorFranjaLlena) {
       return { ok: false, mensaje: 'Esa franja se acaba de llenar. Elige otra o marca la casilla para agendarlo de todos modos.' }
+    }
+    throw error
+  }
+}
+// ───────── Reactivar un pedido que venció o se rechazó ─────────
+
+export type ResultadoReactivar = Resultado & { puedeForzar?: boolean }
+
+class ErrorSinLugar extends Error {}
+
+export async function reactivarPedido(
+  id: number,
+  modo: 'pagado' | 'plazo',
+  horas: number,
+  forzar: boolean,
+): Promise<ResultadoReactivar> {
+  const sesion = await requireAdmin()
+  if (!Number.isInteger(id) || (modo !== 'pagado' && modo !== 'plazo')) return { ok: false, mensaje: 'Datos no válidos' }
+  if (modo === 'plazo' && (!Number.isInteger(horas) || horas < 1 || horas > 72)) {
+    return { ok: false, mensaje: 'El plazo debe ser de 1 a 72 horas' }
+  }
+
+  // Datos de la franja del pedido, para revisar el cupo
+  const [base] = await db
+    .select({ fecha: pedidos.fechaEntrega, inicio: pedidos.bloqueInicio, fin: pedidos.bloqueFin })
+    .from(pedidos)
+    .where(eq(pedidos.id, id))
+    .limit(1)
+  if (!base) return { ok: false, mensaje: 'El pedido no existe' }
+
+  const ahora = await ahoraEnAcapulco()
+  const franja =
+    base.fecha >= ahora.fecha
+      ? (await diaDeEntrega(base.fecha, ahora.fecha)).bloques.find((b) => b.inicio === base.inicio && b.fin === base.fin)
+      : undefined
+
+  try {
+    const resultado = await db.transaction(async (tx): Promise<ResultadoReactivar> => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`${base.fecha}|${claveBloque({ inicio: base.inicio, fin: base.fin })}`}))`)
+
+      const [p] = await tx
+        .select({
+          estadoPago: pedidos.estadoPago,
+          estadoTrabajo: pedidos.estadoTrabajo,
+          metodoPago: pedidos.metodoPago,
+          devueltas: pedidos.existenciasDevueltas,
+        })
+        .from(pedidos)
+        .where(eq(pedidos.id, id))
+        .for('update')
+      if (!p) return { ok: false, mensaje: 'El pedido no existe' }
+      if (p.estadoTrabajo !== 'cancelado' || (p.estadoPago !== 'vencido' && p.estadoPago !== 'rechazado')) {
+        return { ok: false, mensaje: 'Solo se reactivan pedidos con plazo vencido o comprobante rechazado' }
+      }
+      if (p.metodoPago === 'mercadopago') {
+        return { ok: false, mensaje: 'Los pedidos de Mercado Pago no se reactivan; pide al cliente que haga uno nuevo' }
+      }
+
+      // Cupo: la franja debe existir y tener lugar, salvo que la dueña decida agendarlo de todos modos
+      if (!forzar) {
+        if (!franja) throw new ErrorSinLugar('Esa franja ya pasó o ya no existe en el calendario.')
+        const [{ ocupados }] = await tx
+          .select({ ocupados: count() })
+          .from(pedidos)
+          .where(
+            and(
+              eq(pedidos.fechaEntrega, base.fecha),
+              eq(pedidos.bloqueInicio, base.inicio),
+              eq(pedidos.bloqueFin, base.fin),
+              ne(pedidos.id, id),
+              pedidoOcupaCupo,
+            ),
+          )
+        if (ocupados >= franja.capacidad) throw new ErrorSinLugar(`La franja ya está llena (${ocupados} de ${franja.capacidad}).`)
+      }
+
+      // Si al vencer se regresaron las existencias, se vuelven a descontar
+      if (p.devueltas) {
+        const items = await tx
+          .select({ productoId: pedidoItems.productoId, cantidad: pedidoItems.cantidad })
+          .from(pedidoItems)
+          .where(and(eq(pedidoItems.pedidoId, id), isNotNull(pedidoItems.productoId)))
+        await descontarExistencias(
+          tx,
+          items.map((i) => ({ productoId: i.productoId!, cantidad: i.cantidad })),
+        )
+      }
+
+      const nuevoPago = modo === 'pagado' ? 'pagado' : 'pendiente'
+      await tx
+        .update(pedidos)
+        .set({
+          estadoPago: nuevoPago,
+          estadoTrabajo: 'pendiente',
+          pagoVenceEn: modo === 'plazo' ? new Date(Date.now() + horas * 3_600_000) : null,
+          motivoRechazo: null,
+          existenciasDevueltas: false,
+        })
+        .where(eq(pedidos.id, id))
+
+      await tx.insert(pedidoEventos).values({
+        pedidoId: id,
+        tipo: 'pago',
+        de: p.estadoPago,
+        a: nuevoPago,
+        nota:
+          (modo === 'pagado' ? 'Reactivado desde el panel: pago recibido' : `Reactivado desde el panel con ${horas} h para pagar`) +
+          (forzar ? ' (fuera de cupo)' : ''),
+        usuarioId: sesion.user.id,
+      })
+
+      return {
+        ok: true,
+        mensaje: modo === 'pagado' ? 'Pedido reactivado y pagado' : `Pedido reactivado: el cliente tiene ${horas} h para pagar`,
+      }
+    })
+
+    if (resultado.ok) {
+      updateTag('pedidos')
+      updateTag('productos')
+      after(() => (modo === 'pagado' ? notificarPagoConfirmado(id) : notificarNuevoPlazo(id)))
+    }
+    return resultado
+  } catch (error) {
+    if (error instanceof ErrorSinLugar) {
+      return { ok: false, puedeForzar: true, mensaje: `${error.message} ¿Quieres reactivarlo de todos modos?` }
+    }
+    if (error instanceof ErrorExistencias) {
+      return { ok: false, mensaje: `Ya no hay existencias suficientes de “${error.message}”. Ajústalas en el producto y vuelve a intentar.` }
     }
     throw error
   }

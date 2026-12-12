@@ -1,9 +1,10 @@
 import 'server-only'
-import { and, asc, gt, gte, lte, ne, eq } from 'drizzle-orm'
+import { and, asc, desc, gt, gte, lte, ne, eq, sql } from 'drizzle-orm'
+import { connection } from 'next/server'
 import { db } from '@/db'
-import { codigosDescuento, pedidos } from '@/db/schema'
+import { codigosDescuento, pedidos, solicitudesPago, user } from '@/db/schema'
 
-export type EstadoComision = 'por_pagar' | 'en_proceso' | 'pagada'
+export type EstadoComision = 'por_pagar' | 'solicitada' | 'en_proceso' | 'pagada'
 
 // mes: 'YYYY-MM'. Se agrupa por la fecha de entrega
 export async function comisionesDelMes(mes: string) {
@@ -23,6 +24,7 @@ export async function comisionesDelMes(mes: string) {
       descuentoCentavos: pedidos.descuentoCentavos,
       comisionCentavos: pedidos.comisionCentavos,
       comisionPagadaEn: pedidos.comisionPagadaEn,
+      solicitudPagoId: pedidos.solicitudPagoId,
       codigoId: pedidos.codigoId,
       codigo: pedidos.codigoTexto,
       referenteNombre: codigosDescuento.referenteNombre,
@@ -51,6 +53,7 @@ export async function comisionesDelMes(mes: string) {
       lugar: string | null
       telefono: string | null
       porPagar: number
+      solicitada: number
       enProceso: number
       pagada: number
       pedidos: (typeof filas[number] & { estado: EstadoComision; ventaNeta: number })[]
@@ -67,6 +70,7 @@ export async function comisionesDelMes(mes: string) {
         lugar: f.referenteLugar,
         telefono: f.referenteTelefono,
         porPagar: 0,
+        solicitada: 0,
         enProceso: 0,
         pagada: 0,
         pedidos: [],
@@ -75,11 +79,14 @@ export async function comisionesDelMes(mes: string) {
     const g = grupos.get(clave)!
     const estado: EstadoComision = f.comisionPagadaEn
       ? 'pagada'
-      : f.estadoPago === 'pagado' && f.estadoTrabajo === 'entregado'
-        ? 'por_pagar'
-        : 'en_proceso'
+      : f.solicitudPagoId
+        ? 'solicitada'
+        : f.estadoPago === 'pagado' && f.estadoTrabajo === 'entregado'
+          ? 'por_pagar'
+          : 'en_proceso'
 
     if (estado === 'por_pagar') g.porPagar += f.comisionCentavos
+    else if (estado === 'solicitada') g.solicitada += f.comisionCentavos
     else if (estado === 'pagada') g.pagada += f.comisionCentavos
     else g.enProceso += f.comisionCentavos
 
@@ -93,8 +100,53 @@ export async function comisionesDelMes(mes: string) {
     personas,
     totales: {
       porPagar: personas.reduce((s, p) => s + p.porPagar, 0),
+      solicitada: personas.reduce((s, p) => s + p.solicitada, 0),
       enProceso: personas.reduce((s, p) => s + p.enProceso, 0),
       pagada: personas.reduce((s, p) => s + p.pagada, 0),
     },
   }
 }
+// Solicitudes de pago de los vendedores: las pendientes (por día de pago) y las últimas pagadas
+export async function listarSolicitudesPago() {
+  await connection()
+
+  const campos = {
+    id: solicitudesPago.id,
+    montoCentavos: solicitudesPago.montoCentavos,
+    fechaPago: solicitudesPago.fechaPago,
+    estado: solicitudesPago.estado,
+    solicitadaEn: solicitudesPago.solicitadaEn,
+    pagadaEn: solicitudesPago.pagadaEn,
+    nota: solicitudesPago.nota,
+    codigoId: codigosDescuento.id,
+    codigo: codigosDescuento.codigo,
+    nombre: sql<string>`coalesce(${codigosDescuento.referenteNombre}, ${user.name}, 'Sin nombre')`,
+    lugar: codigosDescuento.referenteLugar,
+    telefono: codigosDescuento.referenteTelefono,
+    folios: sql<string[]>`coalesce((
+      SELECT array_agg(p.folio ORDER BY p.folio) FROM pedidos p WHERE p.solicitud_pago_id = solicitudes_pago.id
+    ), '{}')`,
+  }
+
+  const [pendientes, pagadas] = await Promise.all([
+    db
+      .select(campos)
+      .from(solicitudesPago)
+      .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
+      .leftJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .where(eq(solicitudesPago.estado, 'solicitada'))
+      .orderBy(asc(solicitudesPago.fechaPago), asc(solicitudesPago.solicitadaEn)),
+    db
+      .select(campos)
+      .from(solicitudesPago)
+      .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
+      .leftJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .where(eq(solicitudesPago.estado, 'pagada'))
+      .orderBy(desc(solicitudesPago.pagadaEn))
+      .limit(20),
+  ])
+
+  return { pendientes, pagadas }
+}
+
+export type SolicitudAdmin = Awaited<ReturnType<typeof listarSolicitudesPago>>['pendientes'][number]

@@ -349,6 +349,11 @@ async function Contenido({ params }: Props) {
                     </Seccion>
                     <Seccion titulo="Cliente">
                         <p className="text-texto">{p.compradorNombre}</p>
+                        {p.creadoPorVendedor && (
+                            <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">
+                                Pedido capturado por el vendedor del código <span className="font-mono font-semibold">{p.codigoTexto}</span> para este cliente.
+                            </p>
+                        )}
                         <p className="text-texto-suave">{p.compradorTelefono}{p.compradorEmail && ` · ${p.compradorEmail}`}</p>
                         {p.codigoTexto && (
                             <p className="text-xs text-texto-suave">

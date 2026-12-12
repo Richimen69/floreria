@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
-import { boolean, date, integer, pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { boolean, date, index, integer, pgTable, serial, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { user } from './auth'
 
 export const codigosDescuento = pgTable(
   'codigos_descuento',
@@ -26,13 +27,41 @@ export const codigosDescuento = pgTable(
     tipoComision: text('tipo_comision').notNull().default('ninguna'), // 'ninguna' | 'porcentaje' | 'monto'
     valorComision: integer('valor_comision').notNull().default(0), // % (1-100) o centavos
 
+    // Cuenta del vendedor en el sitio: le da acceso al portal de vendedor
+    vendedorId: text('vendedor_id').references(() => user.id, { onDelete: 'set null' }),
+
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true })
       .notNull()
       .defaultNow()
       .$onUpdate(() => sql`now()`),
   },
-  (t) => [uniqueIndex('codigos_codigo_idx').on(t.codigo)],
+  (t) => [
+    uniqueIndex('codigos_codigo_idx').on(t.codigo),
+    uniqueIndex('codigos_vendedor_idx').on(t.vendedorId), // un código por vendedor
+  ],
 )
 
 export type CodigoDescuento = typeof codigosDescuento.$inferSelect
+
+// Solicitud de pago de comisiones que hace un vendedor; se paga el 15 o el fin de mes
+export const solicitudesPago = pgTable(
+  'solicitudes_pago',
+  {
+    id: serial('id').primaryKey(),
+    codigoId: integer('codigo_id')
+      .notNull()
+      .references(() => codigosDescuento.id, { onDelete: 'restrict' }),
+    vendedorId: text('vendedor_id').references(() => user.id, { onDelete: 'set null' }),
+    montoCentavos: integer('monto_centavos').notNull(),
+    fechaPago: date('fecha_pago', { mode: 'string' }).notNull(), // día de pago programado (15 o último del mes)
+    estado: text('estado').notNull().default('solicitada'), // 'solicitada' | 'pagada'
+    solicitadaEn: timestamp('solicitada_en', { withTimezone: true }).notNull().defaultNow(),
+    pagadaEn: timestamp('pagada_en', { withTimezone: true }),
+    pagadaPor: text('pagada_por').references(() => user.id, { onDelete: 'set null' }),
+    nota: text('nota'), // por ejemplo: "Transferencia BBVA"
+  },
+  (t) => [index('solicitudes_pago_codigo_idx').on(t.codigoId, t.solicitadaEn), index('solicitudes_pago_fecha_idx').on(t.fechaPago)],
+)
+
+export type SolicitudPago = typeof solicitudesPago.$inferSelect

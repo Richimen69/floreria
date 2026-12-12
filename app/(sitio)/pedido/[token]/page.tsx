@@ -12,7 +12,8 @@ import { vencerPedidosExpirados } from '@/server/vencimientos'
 import { PagoTransferencia } from '@/components/sitio/pedido/PagoTransferencia'
 import { PagoMercadoPago } from '@/components/sitio/pedido/PagoMercadoPago'
 import { PagoWhatsapp } from '@/components/sitio/pedido/PagoWhatsapp'
-import { ESTADOS_PAGO } from '@/lib/pedidos'
+import { ESTADOS_PAGO, whatsappMexico } from '@/lib/pedidos'
+import { CopiarCodigo } from '@/components/sitio/vendedor/CopiarCodigo'
 import { EsperarConfirmacion } from '@/components/sitio/pedido/EsperarConfirmacion'
 import { ReprogramarEntrega } from '@/components/sitio/pedido/ReprogramarEntrega'
 import { MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA } from '@/lib/entregas'
@@ -24,12 +25,12 @@ export const metadata: Metadata = { title: 'Tu pedido', robots: { index: false, 
 
 type Props = {
     params: Promise<{ token: string }>
-    searchParams: Promise<{ pago?: string }>
+    searchParams: Promise<{ pago?: string; compartir?: string }>
 }
 
 async function Detalle({ params, searchParams }: Props) {
     const { token } = await params
-    const { pago: regreso } = await searchParams
+    const { pago: regreso, compartir } = await searchParams
     await vencerPedidosExpirados()
 
     const [p, ajustes] = await Promise.all([obtenerPedidoPorToken(token), obtenerAjustes()])
@@ -57,6 +58,30 @@ async function Detalle({ params, searchParams }: Props) {
                 <h1 className="font-titulos text-4xl font-semibold tracking-wide text-texto">{p.folio}</h1>
                 <span className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-semibold ${pago.clase}`}>{pago.texto}</span>
             </div>
+
+            {/* Pedido que un vendedor capturó para su cliente: enlace para compartir */}
+            {compartir === '1' && p.creadoPorVendedor && (() => {
+                const enlace = `${process.env.SITIO_URL ?? ''}/pedido/${p.token}`
+                const whatsappCliente = whatsappMexico(
+                    p.compradorTelefono,
+                    `Hola ${p.compradorNombre}, este es tu pedido ${p.folio} de ${ajustes.nombre} por ${formatearPrecio(p.totalCentavos)}. Aquí puedes verlo y pagarlo: ${enlace}`,
+                )
+                return (
+                    <section className="space-y-3 rounded-tarjeta border-2 border-primario/40 bg-primario-suave p-5 text-sm">
+                        <h2 className="font-titulos text-lg font-semibold text-primario-oscuro">Manda este enlace a tu cliente</h2>
+                        <p className="text-primario-oscuro">Desde ahí {p.compradorNombre} ve su pedido y lo paga antes de que venza el plazo.</p>
+                        <div className="flex items-center gap-2 rounded-xl bg-superficie p-3">
+                            <span className="min-w-0 flex-1 truncate font-mono text-xs text-texto">{enlace}</span>
+                            <CopiarCodigo codigo={enlace} />
+                        </div>
+                        {whatsappCliente && (
+                            <a href={whatsappCliente} target="_blank" rel="noopener noreferrer" className="inline-block rounded-full bg-[#25d366] px-4 py-2 font-semibold text-white hover:opacity-90">
+                                Enviar por WhatsApp a {p.compradorNombre}
+                            </a>
+                        )}
+                    </section>
+                )
+            })()}
 
             {p.estadoTrabajo === 'entregado' && p.entregaRecibio && (
                 <section className="space-y-1 rounded-tarjeta border-2 border-green-300 bg-green-50 p-5 text-sm text-green-900">

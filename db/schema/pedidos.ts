@@ -3,7 +3,8 @@ import { doublePrecision, boolean, date, index, integer, pgEnum, pgSequence, pgT
 import { colonias } from './envios'
 import { productos } from './productos'
 import { user } from './auth'
-import { codigosDescuento } from './codigos'
+import { codigosDescuento, solicitudesPago } from './codigos'
+
 export const estadoPago = pgEnum('estado_pago', [
     'pendiente', 'en_revision', 'pagado', 'rechazado', 'vencido', 'cancelado', 'reembolsado',
 ])
@@ -102,6 +103,8 @@ export const pedidos = pgTable(
         descuentoCentavos: integer('descuento_centavos').notNull().default(0),
         comisionCentavos: integer('comision_centavos').notNull().default(0),
         comisionPagadaEn: timestamp('comision_pagada_en', { withTimezone: true }),
+        solicitudPagoId: integer('solicitud_pago_id').references(() => solicitudesPago.id, { onDelete: 'set null' }),
+        creadoPorVendedor: boolean('creado_por_vendedor').notNull().default(false), // un vendedor lo capturó para su cliente
 
         // Entrega registrada por el repartidor
         tokenEntrega: uuid('token_entrega').notNull().defaultRandom().unique(), // lo lleva el QR de la hoja

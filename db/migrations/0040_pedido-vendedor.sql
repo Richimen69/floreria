@@ -1,0 +1,1 @@
+ALTER TABLE "pedidos" ADD COLUMN "creado_por_vendedor" boolean DEFAULT false NOT NULL;

@@ -2,7 +2,7 @@ import 'server-only'
 import { cacheTag } from 'next/cache'
 import { asc, eq, sql } from 'drizzle-orm'
 import { db } from '@/db'
-import { codigosDescuento } from '@/db/schema'
+import { codigosDescuento, user } from '@/db/schema'
 
 export async function listarCodigos() {
   'use cache'
@@ -23,6 +23,11 @@ export async function listarCodigos() {
 export async function obtenerCodigo(id: number) {
   'use cache'
   cacheTag('codigos')
-  const [c] = await db.select().from(codigosDescuento).where(eq(codigosDescuento.id, id)).limit(1)
-  return c ?? null
+  const [fila] = await db
+    .select({ codigo: codigosDescuento, vendedorCorreo: user.email })
+    .from(codigosDescuento)
+    .leftJoin(user, eq(codigosDescuento.vendedorId, user.id))
+    .where(eq(codigosDescuento.id, id))
+    .limit(1)
+  return fila ? { ...fila.codigo, vendedorCorreo: fila.vendedorCorreo } : null
 }

@@ -56,6 +56,7 @@ function Bloque({ titulo, descripcion, children }: { titulo: string; descripcion
 }
 
 type Props = {
+    vendedor: { codigo: string } | null // cuenta de vendedor: su código se aplica solo
     whatsapp: string | null
     usuario: { nombre: string; email: string; telefono: string }
     pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number; plazoWhatsappMinutos: number }
@@ -73,7 +74,7 @@ const TITULOS: Record<Paso, string> = {
     3: 'Finaliza tu pedido',
 }
 
-export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
+export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
     const router = useRouter()
     const montado = useMontado()
     const estado = useCarrito()
@@ -120,6 +121,15 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
         pago.transferencia ? 'transferencia' : pago.mercadoPago ? 'mercadopago' : 'whatsapp',
     )
     const hayMetodos = pago.transferencia || pago.mercadoPago || pago.whatsapp
+
+    // Vendedor: su código se aplica solo (una vez) y puede capturar el pedido para un cliente
+    const [paraCliente, setParaCliente] = useState(false)
+    const codigoAplicado = useRef(false)
+    useEffect(() => {
+        if (!vendedor || codigoAplicado.current || estado.items.length === 0) return
+        codigoAplicado.current = true
+        if (!estado.codigo) carrito.aplicarCodigo(vendedor.codigo)
+    }, [vendedor, estado.items.length, estado.codigo])
 
     useEffect(() => {
         if (estado.items.length === 0) return
@@ -205,6 +215,12 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
         } else {
             // Paso 3
             nuevos = erroresDe(esquemaFinal.safeParse(datos))
+            if (paraCliente) {
+                if (String(datos.clienteNombre ?? '').trim().length < 2) nuevos.clienteNombre = ['Escribe el nombre de tu cliente']
+                if (String(datos.clienteTelefono ?? '').replace(/\D/g, '').length !== 10) nuevos.clienteTelefono = ['Escribe el celular de 10 dígitos de tu cliente']
+                const correo = String(datos.clienteEmail ?? '').trim()
+                if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) nuevos.clienteEmail = ['Correo no válido']
+            }
             if (legales.length > 0 && datos.aceptaLegales !== 'on') {
                 nuevos.aceptaLegales = ['Para continuar, acepta los términos']
             }
@@ -256,7 +272,9 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
             const r = await crearPedido(datos)
             if (r.ok) {
                 carrito.vaciar()
-                if (r.urlPago) {
+                if (r.paraCliente) {
+                    router.push(`/pedido/${r.token}?compartir=1`) // el vendedor recibe el enlace para su cliente
+                } else if (r.urlPago) {
                     window.location.assign(r.urlPago) // página de pago de Mercado Pago
                 } else {
                     router.push(`/pedido/${r.token}`)
@@ -616,6 +634,49 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
 
                     {/* ───────── Paso 3: Finalizar ───────── */}
                     <div className={paso === 3 ? 'space-y-5' : 'hidden'}>
+                        {vendedor && (
+                            <Bloque titulo="¿Para quién es este pedido?" descripcion={`Se aplica tu código ${vendedor.codigo}.`}>
+                                <div className="flex flex-wrap gap-2">
+                                    {[
+                                        [false, 'Para mí'],
+                                        [true, 'Para un cliente'],
+                                    ].map(([valor, texto]) => (
+                                        <button
+                                            key={String(valor)}
+                                            type="button"
+                                            onClick={() => setParaCliente(valor as boolean)}
+                                            aria-pressed={paraCliente === valor}
+                                            className={`rounded-full border px-4 py-2 text-sm transition-colors ${paraCliente === valor ? 'border-primario bg-primario text-sobre-primario' : 'border-borde text-texto hover:border-primario/50'
+                                                }`}
+                                        >
+                                            {texto as string}
+                                        </button>
+                                    ))}
+                                </div>
+                                {paraCliente && (
+                                    <div className="space-y-4">
+                                        <input type="hidden" name="paraCliente" value="on" />
+                                        <p className="rounded-xl bg-fondo p-3 text-sm text-texto-suave">
+                                            El pedido queda a nombre de tu cliente. Al confirmar te damos un enlace para mandárselo por WhatsApp; desde ahí paga con la forma de pago que elijas abajo.
+                                        </p>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                            <Campo id="clienteNombre" etiqueta="Nombre de tu cliente" error={err('clienteNombre')} />
+                                            <Campo id="clienteTelefono" etiqueta="Celular de tu cliente" type="tel" inputMode="tel" placeholder="10 dígitos" error={err('clienteTelefono')} />
+                                            <div className="sm:col-span-2">
+                                                <Campo
+                                                    id="clienteEmail"
+                                                    etiqueta="Correo de tu cliente (opcional)"
+                                                    type="email"
+                                                    error={err('clienteEmail')}
+                                                    ayuda="Para que reciba los avisos del pedido. Si lo dejas vacío, te llegan a ti"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </Bloque>
+                        )}
+
                         <Bloque titulo="Tus datos">
                             <p className="text-sm text-texto-suave">
                                 Comprando como <strong className="text-texto">{usuario.nombre}</strong> ({usuario.email})
@@ -896,9 +957,11 @@ export function VistaCheckout({ whatsapp, usuario, pago, legales, direcciones, f
                                     ? 'Continuar'
                                     : enviando
                                         ? 'Registrando pedido…'
-                                        : metodo === 'mercadopago'
-                                            ? 'Continuar al pago'
-                                            : 'Confirmar pedido'}
+                                        : paraCliente
+                                            ? 'Crear pedido y obtener enlace'
+                                            : metodo === 'mercadopago'
+                                                ? 'Continuar al pago'
+                                                : 'Confirmar pedido'}
                         </button>
                     </div>
                 </div>

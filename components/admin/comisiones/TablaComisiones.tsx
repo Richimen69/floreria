@@ -13,11 +13,12 @@ type Fila = {
   entrega: string // ya formateada
   ventaNeta: number
   comisionCentavos: number
-  estado: 'por_pagar' | 'en_proceso' | 'pagada'
+  estado: 'por_pagar' | 'solicitada' | 'en_proceso' | 'pagada'
 }
 
 const ETIQUETAS = {
   por_pagar: { texto: 'Por pagar', clase: 'bg-amber-50 text-amber-900' },
+  solicitada: { texto: 'En solicitud', clase: 'bg-sky-50 text-sky-900' },
   en_proceso: { texto: 'En proceso', clase: 'bg-fondo text-texto-suave' },
   pagada: { texto: 'Pagada', clase: 'bg-green-50 text-green-800' },
 } as const

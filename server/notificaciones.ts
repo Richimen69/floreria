@@ -1,7 +1,7 @@
 import 'server-only'
 import { asc, eq, and, count } from 'drizzle-orm'
 import { db } from '@/db'
-import { pedidoItems, pedidos, pedidoEventos } from '@/db/schema'
+import { codigosDescuento, pedidoItems, pedidos, pedidoEventos, solicitudesPago, user } from '@/db/schema'
 import { enviarCorreo } from '@/lib/correo'
 import {
   avisoFloreria,
@@ -16,6 +16,8 @@ import {
   facturaEmitida,
   pedidoNoEntregado,
   cambioFechaEntrega,
+  solicitudPagoComision,
+  pagoComisionRealizado,
   type Marca,
   type PedidoCorreo,
 } from '@/lib/correos/plantillas'
@@ -184,4 +186,70 @@ export async function notificarCambioFecha(id: number) {
   const d = await cargar(id)
   if (!d?.p.compradorEmail) return
   await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...cambioFechaEntrega(d.marca, d.pedido) })
+}
+// A la florería: un vendedor pidió el pago de sus comisiones
+export async function notificarSolicitudPago(solicitudId: number) {
+  const [[s], a] = await Promise.all([
+    db
+      .select({
+        monto: solicitudesPago.montoCentavos,
+        fechaPago: solicitudesPago.fechaPago,
+        codigo: codigosDescuento.codigo,
+        referente: codigosDescuento.referenteNombre,
+        vendedor: user.name,
+        pedidos: count(pedidos.id),
+      })
+      .from(solicitudesPago)
+      .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
+      .leftJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .leftJoin(pedidos, eq(pedidos.solicitudPagoId, solicitudesPago.id))
+      .where(eq(solicitudesPago.id, solicitudId))
+      .groupBy(solicitudesPago.id, codigosDescuento.id, user.id),
+    obtenerAjustes(),
+  ])
+  if (!s || !a.correoAvisos) return
+
+  const marca: Marca = { nombre: a.nombre, logoUrl: a.logoUrl, color: a.colorPrimario, sitioUrl: SITIO }
+  await enviarCorreo({
+    para: a.correoAvisos,
+    ...solicitudPagoComision(
+      marca,
+      {
+        vendedor: s.referente ?? s.vendedor ?? 'Vendedor',
+        codigo: s.codigo,
+        montoCentavos: s.monto,
+        pedidos: s.pedidos,
+        fechaPagoTexto: fechaLarga(s.fechaPago),
+      },
+      `${ADMIN}/comisiones`,
+    ),
+  })
+}
+
+// Al vendedor: la florería registró el pago de su solicitud
+export async function notificarPagoComision(solicitudId: number) {
+  const [[s], a] = await Promise.all([
+    db
+      .select({
+        monto: solicitudesPago.montoCentavos,
+        nota: solicitudesPago.nota,
+        codigo: codigosDescuento.codigo,
+        nombre: user.name,
+        email: user.email,
+      })
+      .from(solicitudesPago)
+      .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
+      .innerJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .where(eq(solicitudesPago.id, solicitudId))
+      .limit(1),
+    obtenerAjustes(),
+  ])
+  if (!s) return
+
+  const marca: Marca = { nombre: a.nombre, logoUrl: a.logoUrl, color: a.colorPrimario, sitioUrl: SITIO }
+  await enviarCorreo({
+    para: s.email,
+    responderA: a.email,
+    ...pagoComisionRealizado(marca, { nombre: s.nombre, codigo: s.codigo, montoCentavos: s.monto, nota: s.nota }),
+  })
 }

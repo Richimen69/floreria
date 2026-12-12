@@ -290,3 +290,45 @@ export function cambioFechaEntrega(m: Marca, ped: PedidoCorreo) {
     texto: `Tu pedido ${ped.folio} se entregará el ${ped.fechaTexto}, entre ${ped.bloque}. Detalles: ${url}`,
   }
 }
+// ───────── Comisiones de vendedores ─────────
+
+export function solicitudPagoComision(
+  m: Marca,
+  s: { vendedor: string; codigo: string; montoCentavos: number; pedidos: number; fechaPagoTexto: string },
+  urlPanel: string,
+) {
+  return {
+    asunto: `Solicitud de pago de comisiones · ${s.codigo}`,
+    html: plantilla(
+      m,
+      'Nueva solicitud de pago de comisiones',
+      p(`<strong>${escapar(s.vendedor)}</strong> solicitó el pago de sus comisiones.`) +
+      filas([
+        ['Código', s.codigo],
+        ['Pedidos', String(s.pedidos)],
+        ['Monto', formatearPrecio(s.montoCentavos)],
+        ['Día de pago', s.fechaPagoTexto],
+      ]) +
+      boton(urlPanel, 'Ver en Comisiones', m.color),
+    ),
+    texto: `${s.vendedor} (${s.codigo}) solicitó el pago de ${formatearPrecio(s.montoCentavos)} por ${s.pedidos} pedido(s). Día de pago: ${s.fechaPagoTexto}. Panel: ${urlPanel}`,
+  }
+}
+
+export function pagoComisionRealizado(
+  m: Marca,
+  s: { nombre: string; codigo: string; montoCentavos: number; nota: string | null },
+) {
+  const url = `${m.sitioUrl}/vendedor`
+  return {
+    asunto: `Pagamos tus comisiones · ${formatearPrecio(s.montoCentavos)}`,
+    html: plantilla(
+      m,
+      `¡Listo, ${s.nombre}!`,
+      p(`Registramos el pago de tus comisiones con el código <strong>${escapar(s.codigo)}</strong>.`) +
+      filas([['Monto', formatearPrecio(s.montoCentavos)], ...(s.nota ? [['Detalle', s.nota] as [string, string]] : [])]) +
+      boton(url, 'Ver mi portal', m.color),
+    ),
+    texto: `Registramos el pago de ${formatearPrecio(s.montoCentavos)} por tus comisiones (${s.codigo}).${s.nota ? ` ${s.nota}.` : ''} Detalle: ${url}`,
+  }
+}

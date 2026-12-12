@@ -44,7 +44,7 @@ function Opciones({ nombre, valor, onCambio, opciones }: {
 // Para mostrar el valor guardado en el formulario: % tal cual, monto en pesos
 const valorTexto = (tipo: string, valor: number) => (tipo === 'porcentaje' ? String(valor) : tipo === 'monto' ? centavosATexto(valor) : '')
 
-export function FormCodigo({ codigo }: { codigo?: CodigoDescuento }) {
+export function FormCodigo({ codigo }: { codigo?: CodigoDescuento & { vendedorCorreo?: string | null } }) {
   const [estado, accion, guardando] = useActionState(guardarCodigo.bind(null, codigo?.id ?? null), estadoInicial)
   const [tipoDescuento, setTipoDescuento] = useState(codigo?.tipoDescuento ?? 'porcentaje')
   const [tipoComision, setTipoComision] = useState(codigo?.tipoComision ?? 'ninguna')
@@ -129,6 +129,15 @@ export function FormCodigo({ codigo }: { codigo?: CodigoDescuento }) {
               <Campo nombre="referenteNombre" etiqueta="Nombre de quien recibe la comisión" valor={codigo?.referenteNombre ?? ''} error={err('referenteNombre')} />
               <Campo nombre="referenteLugar" etiqueta="Hotel o lugar (opcional)" valor={codigo?.referenteLugar ?? ''} error={err('referenteLugar')} />
               <Campo nombre="referenteTelefono" etiqueta="Teléfono (opcional)" valor={codigo?.referenteTelefono ?? ''} error={err('referenteTelefono')} />
+              <Campo
+                nombre="vendedorCorreo"
+                etiqueta="Correo de su cuenta en el sitio (opcional)"
+                tipo="email"
+                valor={codigo?.vendedorCorreo ?? ''}
+                error={err('vendedorCorreo')}
+                ayuda="Le da acceso al Portal de vendedor para ver sus comisiones y solicitar su pago. Primero debe registrarse en el sitio. Déjalo vacío para quitarle el acceso"
+                ancho
+              />
             </>
           )}
         </Seccion>

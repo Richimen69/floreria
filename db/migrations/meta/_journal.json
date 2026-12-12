@@ -274,6 +274,20 @@
       "when": 1796925712178,
       "tag": "0038_plazo-whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797035538091,
+      "tag": "0039_vendedores",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797037242633,
+      "tag": "0040_pedido-vendedor",
+      "breakpoints": true
     }
   ]
 }

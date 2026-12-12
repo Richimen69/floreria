@@ -61,6 +61,7 @@ export function MenuCuenta() {
   }
 
   const inicial = (sesion.user.name?.trim().charAt(0) || '?').toUpperCase()
+  const esVendedor = (sesion.user as { role?: string }).role === 'vendedor'
 
   return (
     <div ref={contenedorRef} className="relative">
@@ -92,9 +93,24 @@ export function MenuCuenta() {
             >
               Mis pedidos
             </Link>
-            <Link href="/cuenta/direcciones" className="block rounded-xl px-3 py-2 text-sm text-texto hover:bg-fondo">
+            <Link
+              href="/cuenta/direcciones"
+              role="menuitem"
+              onClick={() => setAbierto(false)}
+              className="block rounded-xl px-3 py-2 text-sm text-texto hover:bg-fondo"
+            >
               Mis direcciones
             </Link>
+            {esVendedor && (
+              <Link
+                href="/vendedor"
+                role="menuitem"
+                onClick={() => setAbierto(false)}
+                className="block rounded-xl px-3 py-2 text-sm font-semibold text-primario hover:bg-fondo"
+              >
+                Portal de vendedor
+              </Link>
+            )}
             <button
               type="button"
               role="menuitem"

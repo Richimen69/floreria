@@ -1,19 +1,96 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
-import { fechaCorta } from '@/lib/fechas'
+import { fechaCorta, fechaLarga } from '@/lib/fechas'
 import { whatsappMexico } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco } from '@/server/calendario'
-import { comisionesDelMes, type EstadoComision } from '@/server/consultas/ventas/comisiones'
+import { comisionesDelMes, listarSolicitudesPago, type SolicitudAdmin } from '@/server/consultas/ventas/comisiones'
 import { TablaComisiones } from '@/components/admin/comisiones/TablaComisiones'
+import { AccionesSolicitud } from '@/components/admin/comisiones/AccionesSolicitud'
 
 type Props = { searchParams: Promise<{ mes?: string }> }
 
-const ETIQUETAS: Record<EstadoComision, { texto: string; clase: string }> = {
-    por_pagar: { texto: 'Por pagar', clase: 'bg-amber-50 text-amber-900' },
-    en_proceso: { texto: 'En proceso', clase: 'bg-fondo text-texto-suave' },
-    pagada: { texto: 'Pagada', clase: 'bg-green-50 text-green-800' },
+const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' })
+
+function FilaSolicitud({ s, pagada }: { s: SolicitudAdmin; pagada: boolean }) {
+    const whatsapp = whatsappMexico(
+        s.telefono,
+        pagada
+            ? `Hola ${s.nombre}, ya te pagamos tus comisiones del código ${s.codigo}: ${formatearPrecio(s.montoCentavos)}.`
+            : `Hola ${s.nombre}, recibimos tu solicitud de pago de comisiones por ${formatearPrecio(s.montoCentavos)}.`,
+    )
+    return (
+        <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 sm:px-5">
+            <div className="min-w-0 space-y-0.5">
+                <p className="font-semibold text-texto">
+                    {s.nombre} <span className="font-mono text-xs font-normal text-texto-suave">{s.codigo}</span>
+                </p>
+                <p className="text-xs text-texto-suave">
+                    {s.lugar && `${s.lugar} · `}
+                    {pagada && s.pagadaEn ? `Pagada el ${formatoFecha.format(s.pagadaEn)}${s.nota ? ` · ${s.nota}` : ''}` : `Solicitada el ${formatoFecha.format(s.solicitadaEn)}`}
+                </p>
+                <p className="text-xs text-texto-suave">
+                    {s.folios.length} pedido(s): <span className="font-mono">{s.folios.join(', ')}</span>
+                </p>
+            </div>
+            <div className="flex items-start gap-3">
+                {whatsapp && (
+                    <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="rounded-full bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">
+                        WhatsApp
+                    </a>
+                )}
+                <div className="text-right">
+                    <p className="font-semibold tabular-nums text-texto">{formatearPrecio(s.montoCentavos)}</p>
+                    <AccionesSolicitud id={s.id} nombre={s.nombre} montoCentavos={s.montoCentavos} pagada={pagada} />
+                </div>
+            </div>
+        </li>
+    )
+}
+
+async function Solicitudes({ hoy }: { hoy: string }) {
+    const { pendientes, pagadas } = await listarSolicitudesPago()
+    const porDia = Object.groupBy(pendientes, (s) => s.fechaPago)
+
+    return (
+        <section className="space-y-4">
+            <h2 className="font-titulos text-xl font-semibold text-texto">Solicitudes de pago de vendedores</h2>
+            {pendientes.length === 0 ? (
+                <p className="rounded-tarjeta border-2 border-dashed border-borde p-6 text-center text-sm text-texto-suave">No hay solicitudes pendientes.</p>
+            ) : (
+                Object.entries(porDia).map(([fecha, lista]) => {
+                    const total = lista!.reduce((s, x) => s + x.montoCentavos, 0)
+                    const atrasada = fecha < hoy
+                    return (
+                        <div key={fecha} className={`rounded-tarjeta border bg-superficie ${atrasada ? 'border-red-300' : 'border-borde'}`}>
+                            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-borde px-4 py-3 sm:px-5">
+                                <p className={`font-semibold first-letter:uppercase ${atrasada ? 'text-red-700' : 'text-texto'}`}>
+                                    {atrasada ? 'Atrasada · ' : 'Pagar el '}
+                                    {fechaLarga(fecha)}
+                                </p>
+                                <p className="text-sm text-texto-suave">
+                                    Total: <strong className="text-texto">{formatearPrecio(total)}</strong>
+                                </p>
+                            </header>
+                            <ul className="divide-y divide-borde">
+                                {lista!.map((s) => <FilaSolicitud key={s.id} s={s} pagada={false} />)}
+                            </ul>
+                        </div>
+                    )
+                })
+            )}
+
+            {pagadas.length > 0 && (
+                <details className="rounded-tarjeta border border-borde bg-superficie">
+                    <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-texto sm:px-5">Pagadas recientemente ({pagadas.length})</summary>
+                    <ul className="divide-y divide-borde border-t border-borde">
+                        {pagadas.map((s) => <FilaSolicitud key={s.id} s={s} pagada />)}
+                    </ul>
+                </details>
+            )}
+        </section>
+    )
 }
 
 function Total({ titulo, valor, tono }: { titulo: string; valor: number; tono?: string }) {
@@ -35,6 +112,13 @@ async function Contenido({ searchParams }: Props) {
 
     return (
         <div className="space-y-6">
+            <Solicitudes hoy={ahora.fecha} />
+
+            <h2 className="border-t border-borde pt-6 font-titulos text-xl font-semibold text-texto">Comisiones por mes</h2>
+            <p className="-mt-4 text-sm text-texto-suave">
+                Todas las comisiones según la fecha de entrega. Las que están “En solicitud” se pagan desde la sección de arriba.
+            </p>
+
             {/* Elegir el mes */}
             <form className="flex flex-wrap items-end gap-3">
                 <label className="space-y-1.5">
@@ -44,8 +128,9 @@ async function Contenido({ searchParams }: Props) {
                 <button type="submit" className="rounded-full border border-borde px-4 py-2 text-sm font-semibold text-texto hover:border-primario">Ver</button>
             </form>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Total titulo="Por pagar" valor={totales.porPagar} tono="text-amber-700" />
+                <Total titulo="En solicitud" valor={totales.solicitada} tono="text-sky-700" />
                 <Total titulo="En proceso" valor={totales.enProceso} />
                 <Total titulo="Pagadas" valor={totales.pagada} tono="text-green-700" />
             </div>

@@ -9,6 +9,7 @@ import { legalesPublicadas } from '@/server/consultas/sitio/legales'
 import { mercadoPagoDisponible } from '@/lib/mercadopago'
 import { listarDirecciones } from '@/server/consultas/cuenta/direcciones'
 import { listarDatosFiscales } from '@/server/consultas/cuenta/facturacion'
+import { codigoDeVendedor } from '@/server/consultas/ventas/vendedor'
 
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } }
 
@@ -16,15 +17,17 @@ async function Contenido() {
     const sesion = await obtenerSesion()
     if (!sesion) redirect('/cuenta/entrar?volver=/checkout')
 
-    const [a, legales, direcciones, fiscales] = await Promise.all([
+    const [a, legales, direcciones, fiscales, codigoVendedor] = await Promise.all([
         obtenerAjustes(),
         legalesPublicadas(),
         listarDirecciones(sesion.user.id),
         listarDatosFiscales(sesion.user.id),
+        codigoDeVendedor(sesion.user.id),
     ])
 
     return (
         <VistaCheckout
+            vendedor={codigoVendedor?.activo ? { codigo: codigoVendedor.codigo } : null}
             whatsapp={a.whatsapp}
             usuario={{ nombre: sesion.user.name, email: sesion.user.email, telefono: sesion.user.telefono ?? '' }}
             pago={{

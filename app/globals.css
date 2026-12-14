@@ -30,6 +30,7 @@
   --color-fondo: var(--fondo);
   --color-superficie: color-mix(in oklab, var(--fondo) 40%, white);
   --color-borde: color-mix(in oklab, var(--texto) 12%, var(--fondo));
+  --color-borde1: color-mix(in oklab, var(--texto) 20%, var(--fondo));
   --color-texto: var(--texto);
   --color-texto-suave: color-mix(in oklab, var(--texto) 65%, var(--fondo));
 

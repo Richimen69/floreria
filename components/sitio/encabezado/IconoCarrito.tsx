@@ -18,14 +18,14 @@ export function IconoCarrito() {
         fill="none"
         stroke="currentColor"
         strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
         className="h-5 w-5"
         aria-hidden
       >
-        <path
-          d="M6 7h12l-1 13H7L6 7zM9 7a3 3 0 016 0"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <path d="M3 4h2l2.5 11h10L20 7H6" />
+        <circle cx="9" cy="19.5" r="1.5" />
+        <circle cx="17" cy="19.5" r="1.5" />
       </svg>
       {total > 0 && (
         <span

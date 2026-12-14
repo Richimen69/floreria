@@ -1,19 +1,20 @@
+// Colores de estado iguales al sistema que ya usa la florería
 export const ESTADOS_TRABAJO = {
-    pendiente: { texto: 'Pendiente', clase: 'bg-amber-400 text-amber-950' },
-    proceso: { texto: 'Proceso', clase: 'bg-blue-600 text-white' },
-    en_ruta: { texto: 'En ruta', clase: 'bg-violet-600 text-white' },
-    reprogramacion: { texto: 'Reprogramación', clase: 'bg-red-600 text-white' },
+    pendiente: { texto: 'Pendiente', clase: 'bg-red-600 text-white' },
+    proceso: { texto: 'Proceso', clase: 'bg-orange-400 text-white' },
+    en_ruta: { texto: 'En ruta', clase: 'bg-neutral-900 text-white' },
+    reprogramacion: { texto: 'Reprogramación', clase: 'bg-blue-400 text-white' },
     entregado: { texto: 'Entregado', clase: 'bg-green-600 text-white' },
     cancelado: { texto: 'Cancelado', clase: 'bg-gray-500 text-white line-through' },
 } as const
 
 export const ESTADOS_PAGO = {
-    pendiente: { texto: 'Pendiente de pago', clase: 'bg-orange-500 text-white' },
+    pendiente: { texto: 'Pendiente de pago', clase: 'bg-gray-400 text-white' },
     en_revision: { texto: 'Comprobante en revisión', clase: 'bg-sky-600 text-white' },
     pagado: { texto: 'Pagado', clase: 'bg-emerald-600 text-white' },
     rechazado: { texto: 'Pago rechazado', clase: 'bg-red-600 text-white' },
-    vencido: { texto: 'Plazo vencido', clase: 'bg-gray-500 text-white' },
-    cancelado: { texto: 'Cancelado', clase: 'bg-gray-500 text-white' },
+    vencido: { texto: 'Plazo vencido', clase: 'bg-stone-600 text-white' },
+    cancelado: { texto: 'Cancelado', clase: 'bg-stone-600 text-white' },
     reembolsado: { texto: 'Reembolsado', clase: 'bg-slate-600 text-white' },
 } as const
 

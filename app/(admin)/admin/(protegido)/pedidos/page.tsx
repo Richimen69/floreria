@@ -14,7 +14,7 @@ type Params = { filtro?: string; q?: string }
 type Props = { searchParams: Promise<Params> }
 
 const PESTANAS: Record<FiltroPedidos, string> = {
-  'por-atender': 'Por atender',
+  'por-atender': 'Pendiente',
   'pendiente-pago': 'Pendientes de pago',
   pagados: 'Pagados',
   historial: 'Historial',

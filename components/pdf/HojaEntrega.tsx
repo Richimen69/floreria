@@ -30,6 +30,8 @@ const s = StyleSheet.create({
   titulo: { fontFamily: 'Helvetica-Bold', fontSize: 12, textAlign: 'center', marginVertical: 6 },
   encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 6 },
   negrita: { fontFamily: 'Helvetica-Bold' },
+  textBase: { fontSize: 12 },
+  aviso: { fontSize: 12, color: '#ff0000', marginTop: 2 }, // Added style for the aviso text
   folio: { fontFamily: 'Helvetica-Bold', fontSize: 17, textAlign: 'right' },
   horario: { fontFamily: 'Helvetica-Bold', fontSize: 17, color: '#ff0000', textAlign: 'right' },
   caja: { borderWidth: 1, borderColor: '#999', marginBottom: 8 },
@@ -46,7 +48,7 @@ const s = StyleSheet.create({
   colCantidad: { width: 60, padding: 6, textAlign: 'center' },
   colFoto: { width: 80, padding: 6 },
   colDescripcion: { flex: 1, padding: 6 },
-  foto: { width: 64, height: 64, objectFit: 'cover' },
+  foto: { width: 74, height: 74, objectFit: 'cover' },
   ficha: { marginTop: 5, padding: 5, backgroundColor: '#f4f4f4', borderRadius: 3 },
   firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   firma: { width: '45%', borderTopWidth: 1, borderColor: '#111', paddingTop: 4, fontSize: 8, textAlign: 'center' },
@@ -102,23 +104,23 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
         <View style={s.fila}>
           <View style={s.celda}>
             <Text style={s.etiqueta}>Recibe</Text>
-            <Text style={s.negrita}>{d.destinatarioNombre}</Text>
+            <Text style={[s.negrita, s.textBase]}>{d.destinatarioNombre}</Text>
           </View>
           <View style={s.celdaBorde}>
             <Text style={s.etiqueta}>Teléfono</Text>
-            <Text style={s.negrita}>{d.destinatarioTelefono}</Text>
+            <Text style={[s.negrita, s.textBase]}>{d.destinatarioTelefono}</Text>
           </View>
         </View>
         <View style={{ flexDirection: 'row' }}>
           <View style={s.celda}>
             <Text style={s.etiqueta}>Domicilio</Text>
-            {d.lugar && <Text style={s.negrita}>{d.lugar}</Text>}
-            {d.direccion.map((linea) => <Text key={linea}>{linea}</Text>)}
+            {d.lugar && <Text style={[s.negrita, s.textBase]}>{d.lugar}</Text>}
+            {d.direccion.map((linea) => <Text key={linea} style={ s.textBase }>{linea}</Text>)}
             {d.zona && <Text style={{ color: '#555', marginTop: 2 }}>Zona: {d.zona}</Text>}
           </View>
           <View style={s.celdaBorde}>
             <Text style={s.etiqueta}>Referencias</Text>
-            <Text>{d.referencias || 'Sin referencias'}</Text>
+            <Text style={s.textBase}>{d.referencias || 'Sin referencias'}</Text>
           </View>
           {d.qr && (
             <View style={s.qrCaja}>
@@ -181,7 +183,7 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
         <Image src={d.qrEntrega} style={s.repartidorQr} />
         <View style={{ flex: 1 }}>
           <Text style={[s.negrita, { fontSize: 11, marginBottom: 3 }]}>REPARTIDOR: REGISTRA LA ENTREGA</Text>
-          <Text>Al llegar, escanea este código con tu celular. Marca Entregado y toma la foto, o No entregado y elige el motivo.</Text>
+          <Text style={s.aviso}>Al llegar, escanea este código con tu celular. Marca Entregado y toma la foto, o No entregado y elige el motivo.</Text>
         </View>
       </View>
 

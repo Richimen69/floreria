@@ -36,6 +36,8 @@ function Icono({ d, clase = 'h-[18px] w-[18px]' }: { d: string; clase?: string }
 
 const enlaces = [
   { href: '/admin', texto: 'Resumen', icono: iconos.resumen },
+  { href: '/admin/pedidos', texto: 'Pedidos', icono: iconos.pedidos },
+  { href: '/admin/tablero', texto: 'Tablero', icono: iconos.tablero },
   { href: '/admin/categorias', texto: 'Categorías', icono: iconos.categorias },
   { href: '/admin/productos', texto: 'Productos', icono: iconos.productos },
   { href: '/admin/temporadas', texto: 'Temporadas', icono: iconos.temporadas },
@@ -43,12 +45,10 @@ const enlaces = [
   { href: '/admin/ajustes', texto: 'Ajustes del sitio', icono: iconos.ajustes },
   { href: '/admin/inventario', texto: 'Inventario', icono: iconos.inventario },
   { href: '/admin/envios', texto: 'Zonas de envío', icono: iconos.envios },
-  { href: '/admin/pedidos', texto: 'Pedidos', icono: iconos.pedidos },
   { href: '/admin/clientes', texto: 'Clientes', icono: iconos.clientes },
   { href: '/admin/legales', texto: 'Textos legales', icono: iconos.legales },
   { href: '/admin/codigos', texto: 'Códigos', icono: iconos.codigos },
   { href: '/admin/comisiones', texto: 'Comisiones', icono: iconos.comisiones },
-  { href: '/admin/tablero', texto: 'Tablero', icono: iconos.tablero },
 ]
 
 type Props = {

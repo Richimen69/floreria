@@ -1,31 +1,21 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { EncabezadoPagina } from '@/components/admin/comun/EncabezadoPagina'
-import { fechaLarga } from '@/lib/fechas'
+import { fechaLarga, sumarDias } from '@/lib/fechas'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO } from '@/lib/pedidos'
 import { formatearPrecio } from '@/lib/utils'
 import { ahoraEnAcapulco, proximosDias } from '@/server/calendario'
-import { listarPedidosAdmin } from '@/server/consultas/pedidos/pedidos-admin'
-import { alertasCatalogo, indicadoresPedidos, pagosMercadoPagoPorRevisar, pedidosPorReprogramar } from '@/server/consultas/pedidos/resumen'
+import {
+  FILAS_TABLERO,
+  alertasCatalogo,
+  indicadoresPedidos,
+  pagosMercadoPagoPorRevisar,
+  pedidosHoyYManana,
+  pedidosPorReprogramar,
+  tableroEstados,
+  type FilaTablero,
+} from '@/server/consultas/pedidos/resumen'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
-
-function Indicador({ titulo, valor, detalle, href, tono = 'normal' }: {
-  titulo: string
-  valor: string | number
-  detalle?: string
-  href?: string
-  tono?: 'normal' | 'alerta'
-}) {
-  const contenido = (
-    <>
-      <p className="text-sm text-texto-suave">{titulo}</p>
-      <p className={`mt-1 text-3xl font-semibold tabular-nums ${tono === 'alerta' ? 'text-amber-700' : 'text-texto'}`}>{valor}</p>
-      {detalle && <p className="mt-1 text-xs text-texto-suave">{detalle}</p>}
-    </>
-  )
-  const clase = 'block rounded-tarjeta border border-borde bg-superficie p-4 sm:p-5'
-  return href ? <Link href={href} className={`${clase} transition-shadow hover:shadow-md`}>{contenido}</Link> : <div className={clase}>{contenido}</div>
-}
 
 function Seccion({ titulo, accion, children }: { titulo: string; accion?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -39,21 +29,115 @@ function Seccion({ titulo, accion, children }: { titulo: string; accion?: React.
   )
 }
 
+// Cómo se ve cada fila del tablero y a qué lista de pedidos lleva
+const FILAS: Record<FilaTablero, { texto: string; clase: string; href: string }> = {
+  pendiente: { texto: 'Pendiente', clase: ESTADOS_TRABAJO.pendiente.clase, href: '/admin/pedidos?filtro=pagados' },
+  pendiente_pago: { texto: 'Pendiente de pago', clase: ESTADOS_PAGO.pendiente.clase, href: '/admin/pedidos?filtro=pendiente-pago' },
+  proceso: { texto: 'Proceso', clase: ESTADOS_TRABAJO.proceso.clase, href: '/admin/pedidos?filtro=pagados' },
+  en_ruta: { texto: 'En ruta', clase: ESTADOS_TRABAJO.en_ruta.clase, href: '/admin/pedidos?filtro=pagados' },
+  reprogramacion: { texto: 'Reprogramación', clase: ESTADOS_TRABAJO.reprogramacion.clase, href: '/admin/pedidos' },
+  entregado: { texto: 'Entregados', clase: ESTADOS_TRABAJO.entregado.clase, href: '/admin/pedidos?filtro=historial' },
+}
+
+// Colores por día, iguales al sistema que ya usa la florería
+const COLORES_DIA = [
+  { encabezado: 'bg-green-600 text-white', celda: 'bg-green-50' }, // hoy
+  { encabezado: 'bg-yellow-400 text-yellow-950', celda: 'bg-yellow-50' }, // mañana
+  { encabezado: 'bg-purple-600 text-white', celda: 'bg-purple-50' }, // pasado mañana
+]
+const COLOR_TOTAL = { encabezado: 'bg-sky-200 text-sky-950', celda: 'bg-sky-50' } // azul pastel
+
+const diaCorto = new Intl.DateTimeFormat('es-MX', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
+
+function TableroEstados({ fechas, conteos, cobradoHoy }: {
+  fechas: string[]
+  conteos: Record<FilaTablero, number[]>
+  cobradoHoy: number
+}) {
+  const columnas = ['Hoy', 'Mañana', diaCorto.format(new Date(`${fechas[2]}T12:00:00Z`))]
+  const totalDe = (n: number[]) => n.reduce((a, b) => a + b, 0)
+  const totalesDia = [0, 1, 2].map((i) => FILAS_TABLERO.reduce((s, f) => s + conteos[f][i], 0))
+  const celda = (n: number) => (n > 0 ? n : <span className="text-texto-suave/50">–</span>)
+
+  return (
+    <section className="rounded-tarjeta border border-borde bg-superficie">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-borde px-4 py-3 sm:px-5">
+        <h2 className="font-titulos text-lg font-semibold text-texto">Pedidos por estado</h2>
+        <p className="text-xs text-texto-suave sm:text-sm">
+          Cobrado de las entregas de hoy: <strong className="text-texto">{formatearPrecio(cobradoHoy)}</strong>
+        </p>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[300px] text-sm">
+          <thead>
+            <tr className="text-xs text-texto-suave">
+              <th className="px-2 py-2 text-left font-medium sm:px-5">Estado</th>
+              {columnas.map((c, i) => (
+                <th key={c} className="px-0.5 py-2 text-center font-medium sm:px-1">
+                  <span className={`inline-block rounded-full px-1.5 py-1 text-[11px] font-semibold capitalize sm:min-w-16 sm:px-2 sm:text-xs ${COLORES_DIA[i].encabezado}`}>
+                    {i === 1 ? <><span className="sm:hidden">Mañ.</span><span className="hidden sm:inline">{c}</span></> : c}
+                  </span>
+                </th>
+              ))}
+              <th className="px-0.5 py-2 text-center sm:px-1 sm:pr-5">
+                <span className={`inline-block rounded-full px-1.5 py-1 text-[11px] font-semibold sm:min-w-16 sm:px-2 sm:text-xs ${COLOR_TOTAL.encabezado}`}>Total</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {FILAS_TABLERO.map((f) => {
+              const fila = FILAS[f]
+              return (
+                <tr key={f} className="hover:bg-fondo/60">
+                  <td className="px-2 py-2.5 sm:px-5">
+                    <Link href={fila.href} className="inline-flex items-center gap-1.5 text-xs leading-tight hover:underline sm:gap-2 sm:text-sm">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${fila.clase}`} aria-hidden />
+                      <span className="text-texto">{fila.texto}</span>
+                    </Link>
+                  </td>
+                  {conteos[f].map((n, i) => (
+                    <td key={i} className={`px-1 py-2.5 text-center text-sm tabular-nums text-texto sm:px-2 sm:text-base ${COLORES_DIA[i].celda}`}>{celda(n)}</td>
+                  ))}
+                  <td className={`px-1 py-2.5 text-center text-sm font-semibold tabular-nums text-texto sm:px-5 sm:text-base ${COLOR_TOTAL.celda}`}>{celda(totalDe(conteos[f]))}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-borde text-texto">
+              <td className="px-2 py-2.5 text-xs font-semibold sm:px-5 sm:text-sm">Total</td>
+              {totalesDia.map((n, i) => (
+                <td key={i} className={`px-1 py-2.5 text-center text-sm font-semibold tabular-nums sm:px-2 sm:text-base ${COLORES_DIA[i].celda}`}>{n}</td>
+              ))}
+              <td className={`px-1 py-2.5 text-center text-sm font-bold tabular-nums sm:px-5 sm:text-base ${COLOR_TOTAL.celda}`}>{totalDe(totalesDia)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 const claseAlerta = 'rounded-full bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900 hover:bg-amber-100'
 
 async function Contenido() {
   const ahora = await ahoraEnAcapulco()
   await vencerPedidosExpirados()
 
-  const [indicadores, alertas, dias, porAtender, pagosRevisar, reprogramar] = await Promise.all([
+  const [indicadores, alertas, dias, delDia, pagosRevisar, reprogramar, tablero] = await Promise.all([
     indicadoresPedidos(ahora.fecha),
     alertasCatalogo(),
     proximosDias(2),
-    listarPedidosAdmin({ filtro: 'por-atender', q: '' }),
+    pedidosHoyYManana(ahora.fecha),
     pagosMercadoPagoPorRevisar(),
     pedidosPorReprogramar(ahora.fecha),
+    tableroEstados(ahora.fecha),
   ])
-  const entregasHoy = porAtender.filter((p) => p.fechaEntrega === ahora.fecha)
+  const manana = sumarDias(ahora.fecha, 1)
+  const gruposDia = [
+    { titulo: 'Hoy', fecha: ahora.fecha, color: COLORES_DIA[0].encabezado, lista: delDia.filter((p) => p.fechaEntrega === ahora.fecha) },
+    { titulo: 'Mañana', fecha: manana, color: COLORES_DIA[1].encabezado, lista: delDia.filter((p) => p.fechaEntrega === manana) },
+  ]
 
   const hayAlertas =
     alertas.agotados + alertas.sinExistencias + alertas.insumosBajos + indicadores.reembolsos + indicadores.porRevisar +
@@ -61,23 +145,8 @@ async function Contenido() {
 
   return (
     <div className="space-y-6">
-      {/* Indicadores */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador
-          titulo="Pedidos de hoy"
-          valor={indicadores.hoy}
-          detalle={indicadores.porEntregarHoy > 0 ? `${indicadores.porEntregarHoy} por entregar` : 'Todo entregado'}
-          href="/admin/pedidos"
-        />
-        <Indicador titulo="Pedidos de mañana" valor={indicadores.manana} href="/admin/pedidos?vista=manana" />
-        <Indicador
-          titulo="Pendientes de pago"
-          valor={indicadores.pendientesPago}
-          href="/admin/pedidos?vista=proximos&filtro=pendiente-pago"
-          tono={indicadores.pendientesPago > 0 ? 'alerta' : 'normal'}
-        />
-        <Indicador titulo="Cobrado de entregas de hoy" valor={formatearPrecio(indicadores.cobradoHoy)} />
-      </div>
+      {/* Tablero de estados: hoy, mañana y pasado mañana */}
+      <TableroEstados fechas={tablero.fechas} conteos={tablero.conteos} cobradoHoy={indicadores.cobradoHoy} />
 
       {/* Alertas */}
       {hayAlertas && (
@@ -136,62 +205,78 @@ async function Contenido() {
       )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        {/* Entregas de hoy */}
+        {/* Pedidos de hoy y mañana, en cualquier estado */}
         <Seccion
-          titulo="Entregas de hoy por atender"
+          titulo="Pedidos de hoy y mañana"
           accion={
             <Link href="/admin/pedidos" className="text-sm font-medium text-primario hover:underline">
               Ver todos
             </Link>
           }
         >
-          {entregasHoy.length === 0 ? (
-            <p className="py-6 text-center text-sm text-texto-suave">
-              No hay entregas pendientes para hoy.
-            </p>
-          ) : (
-            <ul className="-my-2 divide-y divide-borde">
-              {entregasHoy.map((p) => (
-                <li key={p.id}>
-                  <Link
-                    href={`/admin/pedidos/${p.id}`}
-                    className="flex flex-col gap-2 py-3 hover:opacity-80 sm:flex-row sm:items-center sm:gap-3"
-                  >
-                    {/* Horario */}
-                    <span className="text-xs font-semibold tabular-nums text-texto-suave sm:w-24 sm:shrink-0 sm:text-sm sm:text-texto">
-                      {p.bloqueInicio}–{p.bloqueFin}
-                    </span>
+          <div className="space-y-8">
+            {gruposDia.map((g) => (
+              <div key={g.fecha} className="space-y-3">
+                <p className="flex flex-wrap items-center gap-2 text-sm text-texto">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${g.color}`}>
+                    {g.titulo}
+                  </span>
+                  <span className="font-semibold first-letter:uppercase">{fechaLarga(g.fecha)}</span>
+                  <span className="text-texto-suave">{g.lista.length} pedido(s)</span>
+                </p>
 
-                    {/* Detalles */}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-texto">
-                        <span className="font-mono font-semibold">{p.folio}</span> · {p.productos}
-                      </p>
-                      <p className="truncate text-xs text-texto-suave">
-                        Para {p.destinatarioNombre} · {p.coloniaNombre}
-                      </p>
-                    </div>
+                {g.lista.length === 0 ? (
+                  <p className="py-3 text-sm text-texto-suave">No hay pedidos.</p>
+                ) : (
+                  <ul className="divide-y divide-2 ">
+                    {g.lista.map((p) => {
+                      const cancelado = p.estadoTrabajo === 'cancelado'
+                      return (
+                        <li key={p.id} className="py-3 first:pt-0 last:pb-0">
+                          <Link
+                            href={`/admin/pedidos/${p.id}`}
+                            className={`flex flex-col gap-3 rounded-xl border border-borde1 p-4 transition-colors hover:bg-fondo/60 sm:flex-row sm:items-center sm:gap-4 ${cancelado ? 'opacity-55' : ''
+                              }`}
+                          >
+                            {/* Horario */}
+                            <span className="text-xs font-semibold tabular-nums text-texto-suave sm:w-24 sm:shrink-0 sm:text-sm sm:text-texto">
+                              {p.bloqueInicio}–{p.bloqueFin}
+                            </span>
 
-                    {/* Badges de estado */}
-                    <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_TRABAJO[p.estadoTrabajo].clase}`}
-                      >
-                        {ESTADOS_TRABAJO[p.estadoTrabajo].texto}
-                      </span>
-                      {p.estadoPago !== 'pagado' && (
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_PAGO[p.estadoPago].clase}`}
-                        >
-                          {ESTADOS_PAGO[p.estadoPago].texto}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+                            {/* Detalles */}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <p className="truncate text-sm text-texto">
+                                <span className="font-mono font-semibold">{p.folio}</span> · {p.productos}
+                              </p>
+                              <p className="truncate text-xs text-texto-suave">
+                                Para {p.destinatarioNombre} · {p.coloniaNombre}
+                              </p>
+                            </div>
+
+                            {/* Estados */}
+                            <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1.5">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_TRABAJO[p.estadoTrabajo].clase}`}
+                              >
+                                {ESTADOS_TRABAJO[p.estadoTrabajo].texto}
+                              </span>
+                              {p.estadoPago !== 'pagado' && (
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADOS_PAGO[p.estadoPago].clase}`}
+                                >
+                                  {ESTADOS_PAGO[p.estadoPago].texto}
+                                </span>
+                              )}
+                            </div>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
         </Seccion>
 
         {/* Cupos */}
@@ -206,7 +291,7 @@ async function Contenido() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-1">
             {dias.map((d, i) => (
               <div key={d.fecha} className="space-y-2">
-                <p className="text-sm font-semibold capitalize text-texto">
+                <p className="text-sm font-semibold text-texto first-letter:uppercase">
                   {i === 0 ? 'Hoy' : 'Mañana'} · {fechaLarga(d.fecha)}
                 </p>
                 {d.bloques.length === 0 ? (
@@ -257,9 +342,7 @@ async function Contenido() {
 function Esqueleto() {
   return (
     <div className="animate-pulse space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => <div key={i} className="h-28 rounded-tarjeta bg-borde" />)}
-      </div>
+      <div className="h-80 rounded-tarjeta bg-borde" />
       <div className="h-80 rounded-tarjeta bg-borde" />
     </div>
   )

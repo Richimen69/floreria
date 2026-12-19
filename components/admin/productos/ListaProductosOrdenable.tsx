@@ -8,7 +8,7 @@ import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifi
 import { CSS } from '@dnd-kit/utilities'
 import { EtiquetasProducto } from '@/components/admin/productos/EtiquetasProducto'
 import { formatearPrecio } from '@/lib/utils'
-import { reordenarProductosEnCategoria } from '@/server/acciones/catalogo/productos'
+import { reordenarProductosEnCategoria, reordenarProductosTop } from '@/server/acciones/catalogo/productos'
 import type { FilaProductoAdmin } from '@/server/consultas/catalogo/productos'
 
 function Fila({ p, posicion }: { p: FilaProductoAdmin; posicion: number }) {
@@ -55,7 +55,8 @@ function Fila({ p, posicion }: { p: FilaProductoAdmin; posicion: number }) {
   )
 }
 
-export function ListaProductosOrdenable({ categoriaId, productos }: { categoriaId: number; productos: FilaProductoAdmin[] }) {
+// Con categoriaId se ordena esa categoría; con null, los productos Top
+export function ListaProductosOrdenable({ categoriaId, productos }: { categoriaId: number | null; productos: FilaProductoAdmin[] }) {
   const [lista, setLista] = useState(productos)
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
   const [guardando, iniciar] = useTransition()
@@ -73,7 +74,8 @@ export function ListaProductosOrdenable({ categoriaId, productos }: { categoriaI
     setMensaje(null)
 
     iniciar(async () => {
-      const r = await reordenarProductosEnCategoria(categoriaId, nueva.map((p) => p.id))
+      const ids = nueva.map((p) => p.id)
+      const r = categoriaId === null ? await reordenarProductosTop(ids) : await reordenarProductosEnCategoria(categoriaId, ids)
       if (!r.ok) setLista(anterior)
       setMensaje({ ok: r.ok, texto: r.mensaje })
     })
@@ -85,11 +87,13 @@ export function ListaProductosOrdenable({ categoriaId, productos }: { categoriaI
         {guardando ? 'Guardando orden…' : mensaje ? (
           <span className={mensaje.ok ? 'text-green-700' : 'text-red-700'}>{mensaje.texto}</span>
         ) : (
-          'Arrastra desde ⠿ para cambiar el orden en que aparecen en esta categoría del catálogo.'
+          categoriaId === null
+            ? 'Arrastra desde ⠿ para cambiar el orden en que aparecen los productos Top en el sitio.'
+            : 'Arrastra desde ⠿ para cambiar el orden en que aparecen en esta categoría del catálogo.'
         )}
       </p>
       <DndContext
-        id={`productos-categoria-${categoriaId}`}
+        id={`productos-orden-${categoriaId ?? 'top'}`}
         sensors={sensores}
         collisionDetection={closestCenter}
         modifiers={[restrictToVerticalAxis, restrictToParentElement]}

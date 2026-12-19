@@ -49,13 +49,15 @@ export async function listarProductosAdmin({ q, categoriaId, estado, pagina, por
 
   const filtro = condiciones.length > 0 ? and(...condiciones) : undefined
 
-  // Con categoría elegida, se ordena por la posición dentro de ella
+  // Con categoría elegida, se ordena por la posición dentro de ella; los Top, por su posición de Top
   const orden = categoriaId
     ? [
       sql`(SELECT pc.orden FROM producto_categorias pc WHERE pc.producto_id = ${productos.id} AND pc.categoria_id = ${categoriaId})`,
       asc(productos.nombre),
     ]
-    : [asc(productos.nombre)]
+    : estado === 'top'
+      ? [asc(productos.orden), asc(productos.nombre)]
+      : [asc(productos.nombre)]
 
   const [filas, [{ total }]] = await Promise.all([
     db

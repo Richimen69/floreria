@@ -34,8 +34,11 @@ async function Contenido({ searchParams }: Props) {
   const estado: EstadoProducto = esEstadoProducto(sp.estado) ? sp.estado : 'todos'
   const pagina = Math.max(1, Math.floor(Number(sp.pagina)) || 1)
 
-  // Solo se puede reordenar viendo una categoría completa, sin otros filtros
-  const modoOrden = categoriaId !== null && !q && estado === 'todos'
+  // Solo se puede reordenar viendo una lista completa, sin otros filtros:
+  // una categoría (con estado "Todos") o los Top (sin categoría)
+  const ordenCategoria = categoriaId !== null && !q && estado === 'todos'
+  const ordenTop = categoriaId === null && !q && estado === 'top'
+  const modoOrden = ordenCategoria || ordenTop
 
   const [conteos, { filas, total }] = await Promise.all([
     contarProductosPorCategoria(),
@@ -110,11 +113,14 @@ async function Contenido({ searchParams }: Props) {
           <p className="font-titulos text-lg text-texto">No hay productos con estos filtros</p>
         </div>
       ) : modoOrden ? (
-        <ListaProductosOrdenable key={categoriaId} categoriaId={categoriaId} productos={filas} />
+        <ListaProductosOrdenable key={categoriaId ?? 'top'} categoriaId={ordenTop ? null : categoriaId} productos={filas} />
       ) : (
         <>
-          {categoriaId && (
+          {categoriaId && estado !== 'top' && (
             <p className="text-xs text-texto-suave">Para reordenar esta categoría, quita la búsqueda y deja el estado en “Todos”.</p>
+          )}
+          {estado === 'top' && (
+            <p className="text-xs text-texto-suave">Para reordenar los Top, elige la categoría “Todas” y quita la búsqueda.</p>
           )}
           <TablaProductos filas={filas} />
 

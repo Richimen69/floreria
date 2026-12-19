@@ -124,3 +124,27 @@ export async function reordenarProductosEnCategoria(categoriaId: number, ids: nu
   updateTag('productos')
   return { ok: true, mensaje: 'Orden guardado' }
 }
+// Orden de los productos Top (columna productos.orden)
+export async function reordenarProductosTop(ids: number[]) {
+  await requireAdmin()
+
+  const resultado = z.array(z.number().int().positive()).max(1000).safeParse(ids)
+  if (!resultado.success) return { ok: false, mensaje: 'Datos no válidos' }
+
+  const actuales = await db.select({ id: productos.id }).from(productos).where(eq(productos.destacado, true))
+
+  // Solo se acepta la lista completa de Top, para no desordenar nada
+  const esperados = new Set(actuales.map((a) => a.id))
+  if (esperados.size !== resultado.data.length || !resultado.data.every((id) => esperados.has(id))) {
+    return { ok: false, mensaje: 'La lista cambió mientras la ordenabas. Recarga la página.' }
+  }
+
+  await db.transaction(async (tx) => {
+    for (const [posicion, id] of resultado.data.entries()) {
+      await tx.update(productos).set({ orden: posicion }).where(eq(productos.id, id))
+    }
+  })
+
+  updateTag('productos')
+  return { ok: true, mensaje: 'Orden guardado' }
+}

@@ -304,8 +304,13 @@ async function Detalle({ params, searchParams }: Props) {
                 </section>
             )}
 
+            {!p.usuarioId && (
+                <p className="rounded-tarjeta bg-fondo p-4 text-center text-sm text-texto-suave">
+                    Guarda esta página: con este enlace puedes ver y seguir tu pedido. También te lo mandamos a tu correo.
+                </p>
+            )}
             <p className="flex justify-center gap-6 text-sm">
-                <Link href="/cuenta/pedidos" className="font-medium text-primario hover:underline">Ver mis pedidos</Link>
+                {p.usuarioId && <Link href="/cuenta/pedidos" className="font-medium text-primario hover:underline">Ver mis pedidos</Link>}
                 <Link href="/catalogo" className="font-medium text-primario hover:underline">Seguir viendo el catálogo</Link>
             </p>
             <p className="text-center text-xs text-texto-suave">

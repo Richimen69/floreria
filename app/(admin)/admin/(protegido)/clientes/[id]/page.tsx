@@ -9,9 +9,10 @@ import { LUGARES, type TipoLugar } from '@/lib/lugares'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO, METODOS_PAGO, whatsappMexico } from '@/lib/pedidos'
 import { requireAdmin } from '@/lib/permisos'
 import { formatearPrecio } from '@/lib/utils'
-import { obtenerClienteAdmin } from '@/server/consultas/clientes/clientes'
+import { obtenerClienteAdmin, obtenerInvitadoAdmin } from '@/server/consultas/clientes/clientes'
 
-type Props = { params: Promise<{ id: string }> }
+// /admin/clientes/<id> para clientes con cuenta; /admin/clientes/invitado?correo=… para invitados
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ correo?: string }> }
 
 const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' })
 
@@ -37,13 +38,19 @@ function Etiqueta({ clase, children }: { clase: string; children: React.ReactNod
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${clase}`}>{children}</span>
 }
 
-async function Contenido({ params }: Props) {
+async function Contenido({ params, searchParams }: Props) {
   await requireAdmin()
 
   const { id } = await params
-  if (!/^[\w-]{1,64}$/.test(id)) notFound()
-
-  const c = await obtenerClienteAdmin(id)
+  let c
+  if (id === 'invitado') {
+    const correo = String((await searchParams).correo ?? '').trim()
+    if (!correo || correo.length > 254 || !correo.includes('@')) notFound()
+    c = await obtenerInvitadoAdmin(correo)
+  } else {
+    if (!/^[\w-]{1,64}$/.test(id)) notFound()
+    c = await obtenerClienteAdmin(id)
+  }
   if (!c) notFound()
 
   const whatsapp = whatsappMexico(c.telefono, `Hola ${c.nombre}, te escribimos de la florería.`)
@@ -53,7 +60,11 @@ async function Contenido({ params }: Props) {
       <EncabezadoPagina
         titulo={c.nombre}
         volver={{ href: '/admin/clientes', texto: 'Clientes' }}
-        descripcion={`Cliente desde el ${formatoFecha.format(c.registradoEn)}`}
+        descripcion={
+          c.invitado
+            ? `Invitado (compra sin cuenta) · primer pedido el ${formatoFecha.format(c.registradoEn)}`
+            : `Cliente desde el ${formatoFecha.format(c.registradoEn)}`
+        }
       />
 
       <div className="max-w-5xl space-y-5">
@@ -101,6 +112,11 @@ async function Contenido({ params }: Props) {
           <div className="space-y-5">
             {/* Contacto */}
             <Seccion titulo="Contacto">
+              {c.invitado && (
+                <p className="rounded-xl bg-fondo p-2 text-xs text-texto-suave">
+                  Compra como invitado: no tiene cuenta, así que no guarda direcciones ni datos de facturación. Los datos son los de su pedido más reciente.
+                </p>
+              )}
               <div className="space-y-1 text-texto">
                 <p>
                   <a href={`mailto:${c.email}`} className="text-primario hover:underline">{c.email}</a>
@@ -133,6 +149,8 @@ async function Contenido({ params }: Props) {
               </Seccion>
             )}
 
+            {!c.invitado && (
+            <>
             {/* Direcciones guardadas */}
             <Seccion titulo="Direcciones guardadas">
               {c.direcciones.length === 0 ? (
@@ -181,6 +199,8 @@ async function Contenido({ params }: Props) {
                 </ul>
               )}
             </Seccion>
+            </>
+            )}
           </div>
         </div>
       </div>
@@ -188,10 +208,10 @@ async function Contenido({ params }: Props) {
   )
 }
 
-export default function ClienteAdminPage({ params }: Props) {
+export default function ClienteAdminPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<EsqueletoFormulario />}>
-      <Contenido params={params} />
+      <Contenido params={params} searchParams={searchParams} />
     </Suspense>
   )
 }

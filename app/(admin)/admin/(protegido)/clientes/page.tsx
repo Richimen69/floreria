@@ -8,15 +8,18 @@ import { requireAdmin } from '@/lib/permisos'
 import { formatearPrecio } from '@/lib/utils'
 import {
   ORDENES_CLIENTES,
+  TIPOS_CLIENTE,
   esOrdenClientes,
+  esTipoCliente,
   listarClientesAdmin,
   type FilaClienteAdmin,
   type OrdenClientes,
+  type TipoCliente,
 } from '@/server/consultas/clientes/clientes'
 
 const POR_PAGINA = 25
 
-type Params = { q?: string; orden?: string; pagina?: string }
+type Params = { q?: string; orden?: string; tipo?: string; pagina?: string }
 type Props = { searchParams: Promise<Params> }
 
 const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' })
@@ -40,12 +43,17 @@ function FilaCliente({ c }: { c: FilaClienteAdmin }) {
 
   return (
     <li className="flex items-center gap-3 p-4 hover:bg-fondo/60">
-      <Link href={`/admin/clientes/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+      <Link href={c.href} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primario-suave text-sm font-semibold text-primario-oscuro">
           {c.nombre.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="truncate text-sm font-semibold text-texto">{c.nombre}</p>
+          <p className="flex min-w-0 items-center gap-2 text-sm font-semibold text-texto">
+            <span className="truncate">{c.nombre}</span>
+            {c.invitado && (
+              <span className="shrink-0 rounded-full bg-fondo px-2 py-0.5 text-[11px] font-semibold text-texto-suave ring-1 ring-borde">Invitado</span>
+            )}
+          </p>
           <p className="truncate text-xs text-texto-suave">
             {c.email}
             {c.telefono && ` · ${c.telefono}`}
@@ -81,9 +89,10 @@ async function Contenido({ searchParams }: Props) {
   const sp = await searchParams
   const q = (sp.q ?? '').trim().slice(0, 80)
   const orden: OrdenClientes = esOrdenClientes(sp.orden) ? sp.orden : 'ultimo'
+  const tipo: TipoCliente = esTipoCliente(sp.tipo) ? sp.tipo : 'todos'
   const pagina = Math.max(1, Math.floor(Number(sp.pagina)) || 1)
 
-  const { filas, total } = await listarClientesAdmin({ q, orden, pagina, porPagina: POR_PAGINA })
+  const { filas, total } = await listarClientesAdmin({ q, orden, tipo, pagina, porPagina: POR_PAGINA })
   const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA))
 
   // Construye la URL conservando los filtros actuales
@@ -91,6 +100,7 @@ async function Contenido({ searchParams }: Props) {
     const valores: Record<string, string> = {
       q,
       orden: orden === 'ultimo' ? '' : orden,
+      tipo: tipo === 'todos' ? '' : tipo,
       pagina: '',
       ...cambios,
     }
@@ -106,10 +116,20 @@ async function Contenido({ searchParams }: Props) {
       <Form action="/admin/clientes" className="flex gap-2">
         <input type="search" name="q" defaultValue={q} placeholder="Buscar por nombre, correo o celular…" className={claseInput} />
         {orden !== 'ultimo' && <input type="hidden" name="orden" value={orden} />}
+        {tipo !== 'todos' && <input type="hidden" name="tipo" value={tipo} />}
         <button type="submit" className="shrink-0 rounded-xl border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:border-primario">
           Buscar
         </button>
       </Form>
+
+      {/* Tipo */}
+      <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        {(Object.keys(TIPOS_CLIENTE) as TipoCliente[]).map((t) => (
+          <Ficha key={t} href={url({ tipo: t === 'todos' ? '' : t })} activa={tipo === t}>
+            {TIPOS_CLIENTE[t]}
+          </Ficha>
+        ))}
+      </div>
 
       {/* Orden */}
       <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -130,13 +150,13 @@ async function Contenido({ searchParams }: Props) {
 
       {filas.length === 0 ? (
         <div className="rounded-tarjeta border-2 border-dashed border-borde p-12 text-center">
-          <p className="font-titulos text-lg text-texto">{q ? 'No hay clientes con esa búsqueda' : 'Aún no hay clientes registrados'}</p>
+          <p className="font-titulos text-lg text-texto">{q ? 'No hay clientes con esa búsqueda' : tipo === 'invitados' ? 'Aún no hay compras como invitado' : 'Aún no hay clientes registrados'}</p>
         </div>
       ) : (
         <>
           <ul className="divide-y divide-borde overflow-hidden rounded-tarjeta border border-borde bg-superficie">
             {filas.map((c) => (
-              <FilaCliente key={c.id} c={c} />
+              <FilaCliente key={c.clave} c={c} />
             ))}
           </ul>
 
@@ -160,7 +180,7 @@ async function Contenido({ searchParams }: Props) {
 export default function ClientesPage({ searchParams }: Props) {
   return (
     <div>
-      <EncabezadoPagina titulo="Clientes" descripcion="Quién te compra, cuánto y cuándo fue la última vez." />
+      <EncabezadoPagina titulo="Clientes" descripcion="Quién te compra, cuánto y cuándo fue la última vez. Los invitados compraron sin cuenta y se agrupan por correo." />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-tarjeta bg-borde" />}>
         <Contenido searchParams={searchParams} />
       </Suspense>

@@ -9,7 +9,7 @@ import { instanteAcapulco, restarMinutos } from '@/lib/fechas'
 import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
 import { obtenerSesion } from '@/lib/permisos'
 import { leerJson } from '@/lib/validaciones/calendario'
-import { validarCheckout } from '@/lib/validaciones/checkout'
+import { MENSAJE_CODIGO_INVITADO, esquemaInvitado, validarCheckout } from '@/lib/validaciones/checkout'
 import { cotizarCarrito } from '@/server/acciones/catalogo/carrito'
 import { ahoraEnAcapulco, pedidoOcupaCupo } from '@/server/calendario'
 import { evaluarCodigo } from '@/server/codigos'
@@ -21,6 +21,7 @@ import { notificarPedidoCreado } from '@/server/notificaciones'
 import { vencerPedidosExpirados } from '@/server/vencimientos'
 import { guardarDatosFiscales, prepararFactura } from '@/server/facturacion'
 import { codigoDeVendedor } from '@/server/consultas/ventas/vendedor'
+import { verificarTurnstile } from '@/server/turnstile'
 import { z } from 'zod'
 
 export type ResultadoPedido =
@@ -47,7 +48,9 @@ const esquemaCliente = z.object({
 
 export async function crearPedido(formData: FormData): Promise<ResultadoPedido> {
   const sesion = await obtenerSesion()
-  if (!sesion) return { ok: false, mensaje: 'Inicia sesión para hacer tu pedido.', requiereCuenta: true }
+  if (!sesion && formData.get('paraCliente') === 'on') {
+    return { ok: false, mensaje: 'Inicia sesión con tu cuenta de vendedor.', requiereCuenta: true }
+  }
 
   const [ajustes, ahora] = await Promise.all([obtenerAjustes(), ahoraEnAcapulco()])
 
@@ -55,9 +58,23 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   if (!validacion.ok) return { ok: false, mensaje: 'Revisa los campos marcados', errores: validacion.errores }
   const datos = validacion.datos
 
+  // Compra como invitado: nombre y correo, sin códigos, y Cloudflare confirma que no es un bot
+  let invitado: { nombre: string; email: string } | null = null
+  if (!sesion) {
+    const r = esquemaInvitado.safeParse(Object.fromEntries(formData))
+    if (!r.success) return { ok: false, mensaje: 'Revisa tus datos', errores: z.flattenError(r.error).fieldErrors }
+    if (datos.codigo) return { ok: false, mensaje: MENSAJE_CODIGO_INVITADO, errores: { codigo: [MENSAJE_CODIGO_INVITADO] } }
+    if (!(await verificarTurnstile(String(formData.get('cf-turnstile-response') ?? '')))) {
+      const texto = 'No pudimos confirmar que no eres un robot. Vuelve a marcar la casilla e intenta de nuevo.'
+      return { ok: false, mensaje: texto, errores: { turnstile: [texto] } }
+    }
+    invitado = { nombre: r.data.compradorNombre, email: r.data.compradorEmail }
+  }
+  const usuarioId = sesion?.user.id ?? null
+
   // Pedido de un vendedor para su cliente: va a nombre del cliente y siempre con el código del vendedor
   let cliente: { nombre: string; telefono: string; email: string | null } | null = null
-  if (formData.get('paraCliente') === 'on') {
+  if (sesion && formData.get('paraCliente') === 'on') {
     const codigoVendedor = await codigoDeVendedor(sesion.user.id)
     if (!codigoVendedor) return { ok: false, mensaje: 'Solo los vendedores pueden hacer pedidos para un cliente.' }
     const r = esquemaCliente.safeParse(Object.fromEntries(formData))
@@ -81,6 +98,14 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
     return { ok: false, mensaje: 'Para continuar, acepta los términos.', errores: { aceptaLegales: ['Obligatorio'] } }
   }
   const version = (slug: string) => legales.find((l) => l.slug === slug)?.version ?? null
+
+  // Quién compra: el cliente del vendedor, el invitado o el dueño de la cuenta
+  // (sin correo del cliente, los avisos le llegan al vendedor para que se los pase)
+  const comprador = cliente
+    ? { nombre: cliente.nombre, telefono: cliente.telefono, email: cliente.email ?? sesion!.user.email }
+    : invitado
+      ? { nombre: invitado.nombre, telefono: datos.compradorTelefono, email: invitado.email }
+      : { nombre: sesion!.user.name, telefono: datos.compradorTelefono, email: sesion!.user.email }
 
   await vencerPedidosExpirados()
 
@@ -119,7 +144,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   // WhatsApp tiene su propio plazo (en horas); transferencia y Mercado Pago usan el de minutos
   const plazoMinutos = datos.metodoPago === 'whatsapp' ? ajustes.plazoWhatsappHoras * 60 : ajustes.plazoPagoMinutos
   const pagoVenceEn = new Date(Math.min(Date.now() + plazoMinutos * 60_000, cierreBloque))
-  const preparada = await prepararFactura(formData, ajustes, sesion.user.id)
+  const preparada = await prepararFactura(formData, ajustes, usuarioId)
   if (!preparada.ok) return { ok: false, mensaje: preparada.mensaje, errores: preparada.errores }
   const factura = preparada.factura
 
@@ -154,7 +179,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           subtotalCentavos: subtotal,
           hoy: ahora.fecha,
           hayTemporada: Boolean(cotizacion.temporada),
-          usuarioId: sesion.user.id,
+          usuarioId,
         })
         if (!r.ok) throw new ErrorCodigo(r.mensaje)
         codigoAplicado = r
@@ -170,11 +195,10 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
       const [pedido] = await tx
         .insert(pedidos)
         .values({
-          usuarioId: sesion.user.id,
-          compradorNombre: cliente?.nombre ?? sesion.user.name,
-          compradorTelefono: cliente?.telefono ?? datos.compradorTelefono,
-          // Sin correo del cliente, los avisos le llegan al vendedor para que se los pase
-          compradorEmail: cliente ? (cliente.email ?? sesion.user.email) : sesion.user.email,
+          usuarioId,
+          compradorNombre: comprador.nombre,
+          compradorTelefono: comprador.telefono,
+          compradorEmail: comprador.email,
           creadoPorVendedor: Boolean(cliente),
           tipoEntrega: 'envio',
           fechaEntrega: fecha,
@@ -242,11 +266,14 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
         })),
       )
 
-      await tx.insert(pedidoEventos).values({ pedidoId: pedido.id, tipo: 'creado', a: 'nuevo', usuarioId: sesion.user.id })
+      await tx.insert(pedidoEventos).values({ pedidoId: pedido.id, tipo: 'creado', a: 'nuevo', usuarioId, nota: invitado ? 'Compra como invitado' : null })
+      // El invitado no tiene cuenta: no se guarda nada para la próxima compra.
       // El celular y los datos fiscales del cliente no se guardan en la cuenta del vendedor
-      if (!cliente) await tx.update(user).set({ telefono: datos.compradorTelefono }).where(eq(user.id, sesion.user.id))
-      await guardarDireccionCliente(tx, sesion.user.id, datos)
-      if (factura && !cliente) await guardarDatosFiscales(tx, sesion.user.id, factura)
+      if (sesion) {
+        if (!cliente) await tx.update(user).set({ telefono: datos.compradorTelefono }).where(eq(user.id, sesion.user.id))
+        await guardarDireccionCliente(tx, sesion.user.id, datos)
+        if (factura && !cliente) await guardarDatosFiscales(tx, sesion.user.id, factura)
+      }
 
       return { id: pedido.id, token: pedido.token, folio: pedido.folio, descontoExistencias, totalPedido } // ← CORREGIDO: se regresa el total
     })
@@ -264,8 +291,8 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           token,
           totalCentavos: totalPedido, // ← CORREGIDO: el total con descuento
           venceEn: pagoVenceEn,
-          compradorEmail: cliente?.email ?? sesion.user.email,
-          compradorNombre: cliente?.nombre ?? sesion.user.name,
+          compradorEmail: comprador.email,
+          compradorNombre: comprador.nombre,
         })
         await db.update(pedidos).set({ mpPreferenciaId: preferenciaId }).where(eq(pedidos.id, id))
         // El vendedor no paga: recibe el enlace del pedido para mandárselo a su cliente

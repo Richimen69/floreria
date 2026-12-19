@@ -91,6 +91,18 @@ export const esquemaFinal = z.object({
         .transform((v) => (v ? v.toUpperCase() : null)),
 })
 
+// Compra como invitado (sin cuenta): nombre y correo para mandarle su pedido
+export const esquemaInvitado = z.object({
+    compradorNombre: z.string().trim().min(2, 'Escribe tu nombre').max(80),
+    compradorEmail: z
+        .string()
+        .trim()
+        .toLowerCase()
+        .pipe(z.email('Escribe un correo válido')),
+})
+
+export const MENSAJE_CODIGO_INVITADO = 'Inicia sesión o crea tu cuenta para usar códigos de descuento'
+
 export type ErroresCampos = Record<string, string[] | undefined>
 
 export function erroresDe(resultado: { success: boolean; error?: z.ZodError }): ErroresCampos {

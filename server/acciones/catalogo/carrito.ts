@@ -13,6 +13,7 @@ import { evaluarFecha } from '@/lib/calendario'
 import { db } from '@/db'
 import { obtenerSesion } from '@/lib/permisos'
 import { evaluarCodigo } from '@/server/codigos'
+import { MENSAJE_CODIGO_INVITADO } from '@/lib/validaciones/checkout'
 
 export type DiaCalendario = { fecha: string; disponible: boolean; motivo: string | null }
 
@@ -157,13 +158,16 @@ export async function cotizarCarrito(entrada: unknown): Promise<Cotizacion> {
   let codigo: Cotizacion['codigo'] = null
   if (datos.codigo) {
     const sesion = await obtenerSesion()
-    const r = await evaluarCodigo(db, {
-      texto: datos.codigo,
-      subtotalCentavos: total,
-      hoy: ahora.fecha,
-      hayTemporada: Boolean(temporada),
-      usuarioId: sesion?.user.id ?? null,
-    })
+    // Los invitados no usan códigos: para los beneficios hay que tener cuenta
+    const r = !sesion
+      ? ({ ok: false, mensaje: MENSAJE_CODIGO_INVITADO } as const)
+      : await evaluarCodigo(db, {
+        texto: datos.codigo,
+        subtotalCentavos: total,
+        hoy: ahora.fecha,
+        hayTemporada: Boolean(temporada),
+        usuarioId: sesion.user.id,
+      })
     codigo = r.ok
       ? { texto: r.texto, valido: true, mensaje: null, descuento: r.descuentoCentavos }
       : { texto: datos.codigo.toUpperCase(), valido: false, mensaje: r.mensaje, descuento: 0 }

@@ -12,13 +12,14 @@ import { fechaLarga } from '@/lib/fechas'
 import { LUGARES, TIPOS_LUGAR, detalleObligatorio, type TipoLugar } from '@/lib/lugares'
 import { formatearPrecio } from '@/lib/utils'
 import { enlaceWhatsapp } from '@/lib/whatsapp'
-import { esquemaDedicatoria, esquemaEntrega, esquemaFinal, erroresDe, type ErroresCampos } from '@/lib/validaciones/checkout'
+import { MENSAJE_CODIGO_INVITADO, esquemaDedicatoria, esquemaEntrega, esquemaFinal, esquemaInvitado, erroresDe, type ErroresCampos } from '@/lib/validaciones/checkout'
 import { cotizarCarrito, type Cotizacion } from '@/server/acciones/catalogo/carrito'
 import { crearPedido } from '@/server/acciones/pedidos/pedidos'
 import type { ColoniaEncontrada } from '@/server/acciones/envios/colonias-publico'
 import { AvisoAnticipacion } from '@/components/sitio/carrito/AvisoAnticipacion'
 import { CasillaLegales } from '@/components/sitio/legales/CasillaLegales'
 import { SelectorUbicacion } from '@/components/sitio/checkout/SelectorUbicacion'
+import { Turnstile } from '@/components/sitio/checkout/Turnstile'
 import type { DireccionConColonia } from '@/server/consultas/cuenta/direcciones'
 import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
 import { esquemaFactura } from '@/lib/validaciones/facturacion'
@@ -58,7 +59,8 @@ function Bloque({ titulo, descripcion, children }: { titulo: string; descripcion
 type Props = {
     vendedor: { codigo: string } | null // cuenta de vendedor: su código se aplica solo
     whatsapp: string | null
-    usuario: { nombre: string; email: string; telefono: string }
+    usuario: { nombre: string; email: string; telefono: string } | null // null = compra como invitado
+    turnstileSiteKey: string | null // solo para invitados
     pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number; plazoWhatsappMinutos: number }
     legales: { slug: string; titulo: string }[]
     direcciones: DireccionConColonia[]
@@ -74,7 +76,9 @@ const TITULOS: Record<Paso, string> = {
     3: 'Finaliza tu pedido',
 }
 
-export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
+export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
+    const invitado = usuario === null
+    const [reinicioTurnstile, setReinicioTurnstile] = useState(0)
     const router = useRouter()
     const montado = useMontado()
     const estado = useCarrito()
@@ -215,6 +219,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
         } else {
             // Paso 3
             nuevos = erroresDe(esquemaFinal.safeParse(datos))
+            if (invitado) nuevos = { ...nuevos, ...erroresDe(esquemaInvitado.safeParse(datos)) }
             if (paraCliente) {
                 if (String(datos.clienteNombre ?? '').trim().length < 2) nuevos.clienteNombre = ['Escribe el nombre de tu cliente']
                 if (String(datos.clienteTelefono ?? '').replace(/\D/g, '').length !== 10) nuevos.clienteTelefono = ['Escribe el celular de 10 dígitos de tu cliente']
@@ -285,6 +290,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
 
             setErrores(r.errores ?? {})
             setAviso({ texto: r.mensaje, volverAlCarrito: r.volverAlCarrito })
+            if (invitado) setReinicioTurnstile((v) => v + 1) // cada verificación sirve una sola vez
             // Regresa al paso donde está el primer error
             const campos = Object.keys(r.errores ?? {})
             const camposPaso1 = [
@@ -491,6 +497,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                                 )
                             )}
 
+                            {!invitado && (
                             <div className="space-y-3 rounded-xl border border-borde p-4">
                                 <label className="flex cursor-pointer items-start gap-3 text-sm">
                                     <input
@@ -516,6 +523,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                                     />
                                 )}
                             </div>
+                            )}
 
                         </Bloque>
 
@@ -678,10 +686,42 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                         )}
 
                         <Bloque titulo="Tus datos">
-                            <p className="text-sm text-texto-suave">
-                                Comprando como <strong className="text-texto">{usuario.nombre}</strong> ({usuario.email})
-                            </p>
-                            <Campo id="compradorTelefono" etiqueta="Tu celular" type="tel" inputMode="tel" defaultValue={usuario.telefono} error={err('compradorTelefono')} ayuda="Para avisarte sobre tu pedido" />
+                            {usuario ? (
+                                <p className="text-sm text-texto-suave">
+                                    Comprando como <strong className="text-texto">{usuario.nombre}</strong> ({usuario.email})
+                                </p>
+                            ) : (
+                                <>
+                                    <p className="rounded-xl bg-fondo p-3 text-sm text-texto-suave">
+                                        Estás comprando como invitado.{' '}
+                                        <Link href="/cuenta/entrar?volver=/checkout" className="font-semibold text-primario hover:underline">
+                                            ¿Ya tienes cuenta? Inicia sesión
+                                        </Link>{' '}
+                                        para usar tus direcciones guardadas y códigos de descuento.
+                                    </p>
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        <Campo id="compradorNombre" etiqueta="Tu nombre" autoComplete="name" maxLength={80} error={err('compradorNombre')} />
+                                        <Campo
+                                            id="compradorEmail"
+                                            etiqueta="Tu correo"
+                                            type="email"
+                                            autoComplete="email"
+                                            error={err('compradorEmail')}
+                                            ayuda="Ahí te mandamos el enlace de tu pedido"
+                                        />
+                                    </div>
+                                </>
+                            )}
+                            <Campo
+                                id="compradorTelefono"
+                                etiqueta="Tu celular"
+                                type="tel"
+                                inputMode="tel"
+                                autoComplete="tel"
+                                defaultValue={usuario?.telefono}
+                                error={err('compradorTelefono')}
+                                ayuda="Para avisarte sobre tu pedido"
+                            />
                             <div className="space-y-1.5">
                                 <label htmlFor="notas" className="block text-sm font-medium text-texto">Notas para la florería (opcional)</label>
                                 <textarea id="notas" name="notas" rows={2} maxLength={300} className={claseCampo} />
@@ -787,7 +827,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                                                     id="correoFactura"
                                                     etiqueta="Correo para recibir la factura"
                                                     type="email"
-                                                    defaultValue={fiscal?.correo ?? usuario.email}
+                                                    defaultValue={fiscal?.correo ?? usuario?.email}
                                                     error={err('correoFactura')}
                                                 />
                                             </div>
@@ -930,6 +970,18 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                                 )}
                             </div>
                         </Bloque>
+                        {invitado && paso === 3 && (
+                            <div className="rounded-tarjeta border border-borde bg-superficie p-4 sm:p-6">
+                                {turnstileSiteKey ? (
+                                    <Turnstile siteKey={turnstileSiteKey} reinicio={reinicioTurnstile} error={err('turnstile')} />
+                                ) : (
+                                    <p className="text-sm text-red-700">
+                                        Por el momento no podemos recibir pedidos sin cuenta.{' '}
+                                        <Link href="/cuenta/entrar?volver=/checkout" className="font-semibold underline">Inicia sesión</Link> para continuar.
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         {legales.length > 0 && (
                             <div className="rounded-tarjeta border border-borde bg-superficie p-4 sm:p-6">
                                 <CasillaLegales legales={legales} error={err('aceptaLegales')} />
@@ -948,7 +1000,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                         )}
                         <button
                             type="submit"
-                            disabled={enviando || (paso === 3 && !hayMetodos)}
+                            disabled={enviando || (paso === 3 && (!hayMetodos || (invitado && !turnstileSiteKey)))}
                             className="rounded-full bg-primario px-6 py-3 text-sm font-semibold text-sobre-primario hover:bg-primario-oscuro disabled:opacity-60"
                         >
                             {paso === 1
@@ -988,6 +1040,20 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, pago, legales, dire
                                     Código <strong className="font-mono">{c.codigo.texto}</strong> aplicado
                                 </span>
                                 <button type="button" onClick={quitarCodigo} className="text-xs font-medium underline">Quitar</button>
+                            </div>
+                        ) : invitado ? (
+                            <div className="space-y-1 text-sm">
+                                <p className="font-medium text-texto">¿Tienes un código?</p>
+                                <p className="text-xs text-texto-suave">
+                                    <Link href="/cuenta/entrar?volver=/checkout" className="font-semibold text-primario hover:underline">Inicia sesión o crea tu cuenta</Link>{' '}
+                                    para usar códigos de descuento.
+                                </p>
+                                {estado.codigo && (
+                                    <p className="text-xs text-red-700">
+                                        {MENSAJE_CODIGO_INVITADO}.{' '}
+                                        <button type="button" onClick={quitarCodigo} className="underline">Quitar código</button>
+                                    </p>
+                                )}
                             </div>
                         ) : (
                             <>

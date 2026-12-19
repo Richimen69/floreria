@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { redirect } from 'next/navigation'
 import { VistaCheckout } from '@/components/sitio/checkout/VistaCheckout'
 import { obtenerSesion } from '@/lib/permisos'
 import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
@@ -14,22 +13,23 @@ import { codigoDeVendedor } from '@/server/consultas/ventas/vendedor'
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } }
 
 async function Contenido() {
+    // Sin sesión se compra como invitado (sin direcciones ni datos fiscales guardados)
     const sesion = await obtenerSesion()
-    if (!sesion) redirect('/cuenta/entrar?volver=/checkout')
 
     const [a, legales, direcciones, fiscales, codigoVendedor] = await Promise.all([
         obtenerAjustes(),
         legalesPublicadas(),
-        listarDirecciones(sesion.user.id),
-        listarDatosFiscales(sesion.user.id),
-        codigoDeVendedor(sesion.user.id),
+        sesion ? listarDirecciones(sesion.user.id) : [],
+        sesion ? listarDatosFiscales(sesion.user.id) : [],
+        sesion ? codigoDeVendedor(sesion.user.id) : null,
     ])
 
     return (
         <VistaCheckout
             vendedor={codigoVendedor?.activo ? { codigo: codigoVendedor.codigo } : null}
             whatsapp={a.whatsapp}
-            usuario={{ nombre: sesion.user.name, email: sesion.user.email, telefono: sesion.user.telefono ?? '' }}
+            usuario={sesion ? { nombre: sesion.user.name, email: sesion.user.email, telefono: sesion.user.telefono ?? '' } : null}
+            turnstileSiteKey={sesion ? null : (process.env.TURNSTILE_SITE_KEY ?? null)}
             pago={{
                 transferencia: a.transferenciaActiva,
                 mercadoPago: a.mercadoPagoActivo && mercadoPagoDisponible(),

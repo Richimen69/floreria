@@ -19,7 +19,7 @@ type Resultado =
 export async function prepararFactura(
   formData: FormData,
   ajustes: { facturacionActiva: boolean; constanciaObligatoria: boolean },
-  usuarioId: string,
+  usuarioId: string | null, // null = invitado
 ): Promise<Resultado> {
   if (!ajustes.facturacionActiva || formData.get('requiereFactura') !== 'on') return { ok: true, factura: null }
 
@@ -38,9 +38,9 @@ export async function prepararFactura(
     if (buffer.subarray(0, 4).toString() !== '%PDF') {
       return { ok: false, mensaje: 'La constancia debe ser un archivo PDF', errores: { constancia: ['Debe ser PDF'] } }
     }
-    constanciaKey = `constancias/${usuarioId}/${randomUUID()}.pdf`
+    constanciaKey = `constancias/${usuarioId ?? 'invitados'}/${randomUUID()}.pdf`
     await subirArchivoPrivadoR2(constanciaKey, buffer, 'application/pdf')
-  } else if (d.datosFiscalesId) {
+  } else if (d.datosFiscalesId && usuarioId) {
     // Reutilizar la constancia guardada, solo si esos datos son de este cliente y del mismo RFC
     const [guardados] = await db
       .select({ constanciaKey: datosFiscales.constanciaKey })

@@ -40,6 +40,23 @@ async function Detalle({ params, searchParams }: Props) {
         p.estadoTrabajo === 'reprogramacion' && p.reprogramarHasta ? await opcionesReprogramacion(p.reprogramarHasta) : null
     const whatsappReprogramar = enlaceWhatsapp(ajustes.whatsapp, `Hola, necesito reprogramar la entrega de mi pedido ${p.folio}.`)
 
+    // ¿El límite de pago es el cierre del horario de entrega? Pasa cuando el pedido se hizo cerca del cierre:
+    // vence antes de que termine el plazo normal, el mismo día de la entrega y antes de que empiece el horario
+    const plazoNormalMs = (p.metodoPago === 'whatsapp' ? ajustes.plazoWhatsappHoras * 60 : ajustes.plazoPagoMinutos) * 60_000
+    const enAcapulco = (d: Date, opciones: Intl.DateTimeFormatOptions) =>
+        new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City', ...opciones }).format(d)
+    const porCierre = Boolean(
+        p.pagoVenceEn &&
+            p.pagoVenceEn.getTime() < p.creadoEn.getTime() + plazoNormalMs - 60_000 &&
+            enAcapulco(p.pagoVenceEn, { year: 'numeric', month: '2-digit', day: '2-digit' }) === p.fechaEntrega &&
+            enAcapulco(p.pagoVenceEn, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) <= p.bloqueInicio,
+    )
+    const plazo = {
+        porCierre,
+        horario: `${fechaLarga(p.fechaEntrega)}, de ${p.bloqueInicio} a ${p.bloqueFin}`,
+        bloque: `${p.bloqueInicio} a ${p.bloqueFin}`,
+    }
+
     const pago = ESTADOS_PAGO[p.estadoPago]
     const esMercadoPago = p.metodoPago === 'mercadopago'
     const esWhatsapp = p.metodoPago === 'whatsapp'
@@ -135,6 +152,7 @@ async function Detalle({ params, searchParams }: Props) {
                     banco={ajustes.banco ?? ''}
                     titular={ajustes.titularCuenta ?? ''}
                     clabe={ajustes.clabe}
+                    {...plazo}
                 />
             )}
 
@@ -146,6 +164,7 @@ async function Detalle({ params, searchParams }: Props) {
                     totalCentavos={p.totalCentavos}
                     venceEn={p.pagoVenceEn.toISOString()}
                     enlace={whatsappPago}
+                    {...plazo}
                 />
             )}
 
@@ -183,7 +202,7 @@ async function Detalle({ params, searchParams }: Props) {
             )}
 
             {p.estadoPago === 'pendiente' && esMercadoPago && p.pagoVenceEn && regreso !== 'aprobado' && (
-                <PagoMercadoPago token={p.token} totalCentavos={p.totalCentavos} venceEn={p.pagoVenceEn.toISOString()} />
+                <PagoMercadoPago token={p.token} totalCentavos={p.totalCentavos} venceEn={p.pagoVenceEn.toISOString()} {...plazo} />
             )}
 
             {/* ───────── Pedido cancelado por pago ───────── */}

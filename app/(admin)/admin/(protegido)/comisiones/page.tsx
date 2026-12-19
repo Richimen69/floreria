@@ -8,12 +8,22 @@ import { ahoraEnAcapulco } from '@/server/calendario'
 import { comisionesDelMes, listarSolicitudesPago, type SolicitudAdmin } from '@/server/consultas/ventas/comisiones'
 import { TablaComisiones } from '@/components/admin/comisiones/TablaComisiones'
 import { AccionesSolicitud } from '@/components/admin/comisiones/AccionesSolicitud'
+import { CopiarDato } from '@/components/admin/comisiones/CopiarDato'
+import { formatearClabe, formatearTarjeta } from '@/lib/cuentas-bancarias'
+import { urlTemporalPrivada } from '@/lib/r2'
 
 type Props = { searchParams: Promise<{ mes?: string }> }
 
 const formatoFecha = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeZone: 'America/Mexico_City' })
 
-function FilaSolicitud({ s, pagada }: { s: SolicitudAdmin; pagada: boolean }) {
+type Solicitud = SolicitudAdmin & { comprobanteUrl: string | null }
+
+// Agrega la liga temporal (privada) del comprobante
+async function conComprobante(lista: SolicitudAdmin[]): Promise<Solicitud[]> {
+    return Promise.all(lista.map(async (s) => ({ ...s, comprobanteUrl: s.comprobanteKey ? await urlTemporalPrivada(s.comprobanteKey) : null })))
+}
+
+function FilaSolicitud({ s, pagada }: { s: Solicitud; pagada: boolean }) {
     const whatsapp = whatsappMexico(
         s.telefono,
         pagada
@@ -33,6 +43,35 @@ function FilaSolicitud({ s, pagada }: { s: SolicitudAdmin; pagada: boolean }) {
                 <p className="text-xs text-texto-suave">
                     {s.folios.length} pedido(s): <span className="font-mono">{s.folios.join(', ')}</span>
                 </p>
+                {!pagada &&
+                    (s.cuentaTitular ? (
+                        <div className="mt-1.5 space-y-1 rounded-xl bg-fondo p-2.5 text-xs text-texto">
+                            <p>
+                                <span className="text-texto-suave">Depositar a:</span> {s.cuentaTitular} · {s.cuentaBanco}
+                            </p>
+                            {s.cuentaClabe && (
+                                <p className="flex flex-wrap items-center gap-2">
+                                    <span className="text-texto-suave">CLABE</span>
+                                    <span className="font-mono">{formatearClabe(s.cuentaClabe)}</span>
+                                    <CopiarDato valor={s.cuentaClabe} />
+                                </p>
+                            )}
+                            {s.cuentaTarjeta && (
+                                <p className="flex flex-wrap items-center gap-2">
+                                    <span className="text-texto-suave">Tarjeta</span>
+                                    <span className="font-mono">{formatearTarjeta(s.cuentaTarjeta)}</span>
+                                    <CopiarDato valor={s.cuentaTarjeta} />
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="mt-1 text-xs text-red-700">El vendedor no ha capturado sus datos bancarios.</p>
+                    ))}
+                {pagada && s.comprobanteUrl && (
+                    <a href={s.comprobanteUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-primario hover:underline">
+                        Ver comprobante
+                    </a>
+                )}
             </div>
             <div className="flex items-start gap-3">
                 {whatsapp && (
@@ -42,7 +81,7 @@ function FilaSolicitud({ s, pagada }: { s: SolicitudAdmin; pagada: boolean }) {
                 )}
                 <div className="text-right">
                     <p className="font-semibold tabular-nums text-texto">{formatearPrecio(s.montoCentavos)}</p>
-                    <AccionesSolicitud id={s.id} nombre={s.nombre} montoCentavos={s.montoCentavos} pagada={pagada} />
+                    <AccionesSolicitud id={s.id} nombre={s.nombre} montoCentavos={s.montoCentavos} pagada={pagada} tieneComprobante={Boolean(s.comprobanteKey)} />
                 </div>
             </div>
         </li>
@@ -50,7 +89,8 @@ function FilaSolicitud({ s, pagada }: { s: SolicitudAdmin; pagada: boolean }) {
 }
 
 async function Solicitudes({ hoy }: { hoy: string }) {
-    const { pendientes, pagadas } = await listarSolicitudesPago()
+    const lista = await listarSolicitudesPago()
+    const [pendientes, pagadas] = await Promise.all([conComprobante(lista.pendientes), conComprobante(lista.pagadas)])
     const porDia = Object.groupBy(pendientes, (s) => s.fechaPago)
 
     return (

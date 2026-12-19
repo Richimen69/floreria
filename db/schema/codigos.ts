@@ -60,8 +60,29 @@ export const solicitudesPago = pgTable(
     pagadaEn: timestamp('pagada_en', { withTimezone: true }),
     pagadaPor: text('pagada_por').references(() => user.id, { onDelete: 'set null' }),
     nota: text('nota'), // por ejemplo: "Transferencia BBVA"
+    // Comprobante del pago que adjunta la florería (bucket privado); el vendedor lo ve en su portal
+    comprobanteKey: text('comprobante_key'),
+    comprobanteTipo: text('comprobante_tipo'),
+    comprobanteSubidoEn: timestamp('comprobante_subido_en', { withTimezone: true }),
   },
   (t) => [index('solicitudes_pago_codigo_idx').on(t.codigoId, t.solicitadaEn), index('solicitudes_pago_fecha_idx').on(t.fechaPago)],
 )
 
 export type SolicitudPago = typeof solicitudesPago.$inferSelect
+
+// Datos bancarios donde el vendedor recibe sus comisiones (CLABE, tarjeta o ambas)
+export const cuentasVendedor = pgTable('cuentas_vendedor', {
+  vendedorId: text('vendedor_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  titular: text('titular').notNull(),
+  banco: text('banco').notNull(),
+  clabe: text('clabe'), // 18 dígitos
+  tarjeta: text('tarjeta'), // 16 dígitos
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => sql`now()`),
+})
+
+export type CuentaVendedor = typeof cuentasVendedor.$inferSelect

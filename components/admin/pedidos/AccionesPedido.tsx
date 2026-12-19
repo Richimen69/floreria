@@ -14,15 +14,35 @@ import {
   type EstadoTrabajo,
 } from '@/lib/pedidos'
 import { cambiarEstado, cancelarPedido, rechazarPago, reactivarPedido } from '@/server/acciones/pedidos/pedidos-admin'
+import { FormEntregaAdmin, type DatosEntrega } from './FormEntregaAdmin'
 
-type Props = { pedidoId: number; estadoPago: EstadoPago; estadoTrabajo: EstadoTrabajo; metodoPago: string }
+type Props = {
+  pedidoId: number
+  estadoPago: EstadoPago
+  estadoTrabajo: EstadoTrabajo
+  metodoPago: string
+  parentescos: Record<string, string>
+  destinatarioNombre: string
+  entrega: DatosEntrega | null // datos ya registrados, si el pedido está entregado
+  tieneFotoEntrega: boolean
+}
 
 function Insignia({ clase, children }: { clase: string; children: React.ReactNode }) {
   return <span className={`rounded-full px-3 py-1 text-sm font-semibold ${clase}`}>{children}</span>
 }
 
-export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo, metodoPago }: Props) {
+export function AccionesPedido({
+  pedidoId,
+  estadoPago,
+  estadoTrabajo,
+  metodoPago,
+  parentescos,
+  destinatarioNombre,
+  entrega,
+  tieneFotoEntrega,
+}: Props) {
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null)
+  const [formEntrega, setFormEntrega] = useState(false)
   const [guardando, iniciar] = useTransition()
   const actual = { estadoPago, estadoTrabajo }
 
@@ -79,7 +99,14 @@ export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo, metodoPago
                 type="button"
                 disabled={guardando || motivo !== null}
                 title={motivo ?? undefined}
-                onClick={() => ejecutar(() => cambiarEstado(pedidoId, 'trabajo', destino))}
+                onClick={() => {
+                  // Entregado pide los mismos datos que el repartidor
+                  if (destino === 'entregado') {
+                    setMensaje(null)
+                    return setFormEntrega(true)
+                  }
+                  ejecutar(() => cambiarEstado(pedidoId, 'trabajo', destino))
+                }}
                 className={`rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${atras ? 'border border-borde text-texto-suave hover:text-texto' : 'bg-primario text-sobre-primario hover:bg-primario-oscuro'
                   }`}
               >
@@ -94,6 +121,31 @@ export function AccionesPedido({ pedidoId, estadoPago, estadoTrabajo, metodoPago
               {revisarCambio(actual, 'trabajo', FLUJO_TRABAJO[estadoTrabajo].find((d) => !esRetroceso(estadoTrabajo, d))!)}
             </p>
           )}
+        {estadoTrabajo === 'entregado' && !formEntrega && (
+          <button
+            type="button"
+            onClick={() => {
+              setMensaje(null)
+              setFormEntrega(true)
+            }}
+            className="text-xs font-medium text-primario hover:underline"
+          >
+            Corregir datos de entrega
+          </button>
+        )}
+        {formEntrega && (
+          <FormEntregaAdmin
+            pedidoId={pedidoId}
+            parentescos={parentescos}
+            destinatarioNombre={destinatarioNombre}
+            inicial={estadoTrabajo === 'entregado' ? (entrega ?? { recibio: '', parentesco: '', nota: '' }) : null}
+            tieneFoto={tieneFotoEntrega}
+            onTerminar={(r) => {
+              setFormEntrega(false)
+              if (r) setMensaje({ ok: r.ok, texto: r.mensaje })
+            }}
+          />
+        )}
       </div>
 
       {/* Pago */}

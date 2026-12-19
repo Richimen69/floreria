@@ -167,7 +167,7 @@ async function Contenido({ params }: Props) {
 
                     {(p.entregadoEn || p.intentoFallidoEn) && (
                         <section className="space-y-4 rounded-tarjeta border border-borde bg-superficie p-5 text-sm">
-                            <h2 className="font-titulos text-lg font-semibold text-texto">Registro del repartidor</h2>
+                            <h2 className="font-titulos text-lg font-semibold text-texto">Registro de entrega</h2>
 
                             {p.intentoFallidoEn && (
                                 <div className="space-y-2 rounded-xl border-2 border-red-200 bg-red-50 p-4 text-red-900">
@@ -345,7 +345,20 @@ async function Contenido({ params }: Props) {
                     )}
 
                     <Seccion titulo="Estado">
-                        <AccionesPedido pedidoId={p.id} estadoPago={p.estadoPago} estadoTrabajo={p.estadoTrabajo} metodoPago={p.metodoPago} />
+                        <AccionesPedido
+                            pedidoId={p.id}
+                            estadoPago={p.estadoPago}
+                            estadoTrabajo={p.estadoTrabajo}
+                            metodoPago={p.metodoPago}
+                            parentescos={PARENTESCOS_ENTREGA}
+                            destinatarioNombre={p.destinatarioNombre ?? ''}
+                            entrega={
+                                p.entregadoEn
+                                    ? { recibio: p.entregaRecibio ?? '', parentesco: p.entregaParentesco ?? '', nota: p.entregaNota ?? '' }
+                                    : null
+                            }
+                            tieneFotoEntrega={Boolean(p.entregaFotoKey)}
+                        />
                     </Seccion>
                     <Seccion titulo="Cliente">
                         <p className="text-texto">{p.compradorNombre}</p>

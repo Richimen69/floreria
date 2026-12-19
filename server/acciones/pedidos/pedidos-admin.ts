@@ -28,6 +28,9 @@ export async function cambiarEstado(id: number, tipo: 'pago' | 'trabajo', destin
   const validos = tipo === 'pago' ? ESTADOS_PAGO : ESTADOS_TRABAJO
   if (!Number.isInteger(id) || !(destino in validos)) return { ok: false, mensaje: 'Estado no válido' }
   if (tipo === 'pago' && destino === 'rechazado') return { ok: false, mensaje: 'Usa “Rechazar comprobante”' }
+  if (tipo === 'trabajo' && destino === 'entregado') {
+    return { ok: false, mensaje: 'Para marcar como entregado llena los datos de quién recibió' }
+  }
 
   const resultado = await db.transaction(async (tx): Promise<Resultado> => {
     const [p] = await tx

@@ -7,7 +7,7 @@ export const ESTADOS_COMISION: Record<EstadoComisionVendedor, { texto: string; c
   disponible: { texto: 'Disponible', clase: 'bg-amber-50 text-amber-900' },
   solicitada: { texto: 'Solicitada', clase: 'bg-sky-50 text-sky-900' },
   pagada: { texto: 'Pagada', clase: 'bg-green-50 text-green-800' },
-  cancelada: { texto: 'Sin comisión', clase: 'bg-fondo text-texto-suave line-through' },
+  cancelada: { texto: 'Cancelado', clase: 'bg-red-50 text-red-800' },
 }
 
 type PedidoComision = {
@@ -32,4 +32,12 @@ export function proximoDiaDePago(hoy: string) {
   if (dia <= 15) return `${hoy.slice(0, 7)}-15`
   const ultimo = new Date(Date.UTC(anio, mes, 0)).getUTCDate()
   return `${hoy.slice(0, 7)}-${String(ultimo).padStart(2, '0')}`
+}
+
+// Por qué un pedido cancelado no generó comisión (lo ve el vendedor)
+export function motivoCancelacion(p: { estadoPago: string; motivoRechazo: string | null; notaCancelacion: string | null }) {
+  if (p.estadoPago === 'vencido') return 'El cliente no completó el pago a tiempo'
+  if (p.estadoPago === 'rechazado') return `No se pudo confirmar el pago del cliente${p.motivoRechazo ? `: ${p.motivoRechazo}` : ''}`
+  if (p.notaCancelacion) return `Cancelado por la florería: ${p.notaCancelacion}`
+  return 'El pedido se canceló'
 }

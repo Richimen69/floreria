@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
 import { subirComprobante } from '@/server/acciones/pedidos/comprobantes'
+import { AvisoPlazo } from './AvisoPlazo'
 
 function Copiar({ valor }: { valor: string }) {
   const [copiado, setCopiado] = useState(false)
@@ -44,9 +45,12 @@ type Props = {
   banco: string
   titular: string
   clabe: string
+  porCierre: boolean
+  horario: string
+  bloque: string
 }
 
-export function PagoTransferencia({ token, folio, totalCentavos, venceEn, banco, titular, clabe }: Props) {
+export function PagoTransferencia({ token, folio, totalCentavos, venceEn, banco, titular, clabe, porCierre, horario, bloque }: Props) {
   const router = useRouter()
   const [ahora, setAhora] = useState<number | null>(null) // null en el servidor y en el primer render
   const [error, setError] = useState<string | null>(null)
@@ -98,6 +102,7 @@ export function PagoTransferencia({ token, folio, totalCentavos, venceEn, banco,
         <p className="font-mono text-3xl font-semibold tabular-nums">{tiempo}</p>
         <p className="text-sm">para transferir y subir tu comprobante (hasta las {horaLimite})</p>
       </div>
+      <AvisoPlazo porCierre={porCierre} horario={horario} bloque={bloque} restante={restante} />
 
       <div>
         <h2 className="font-titulos text-lg font-semibold text-texto">Datos para tu transferencia</h2>

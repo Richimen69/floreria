@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
 import { subirComprobante } from '@/server/acciones/pedidos/comprobantes'
+import { AvisoPlazo } from './AvisoPlazo'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
@@ -13,9 +14,12 @@ type Props = {
   totalCentavos: number
   venceEn: string
   enlace: string // wa.me con el mensaje ya escrito
+  porCierre: boolean
+  horario: string
+  bloque: string
 }
 
-export function PagoWhatsapp({ token, folio, totalCentavos, venceEn, enlace }: Props) {
+export function PagoWhatsapp({ token, folio, totalCentavos, venceEn, enlace, porCierre, horario, bloque }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [subiendo, iniciar] = useTransition()
@@ -71,6 +75,7 @@ export function PagoWhatsapp({ token, folio, totalCentavos, venceEn, enlace }: P
         <p className="font-mono text-3xl font-semibold tabular-nums">{tiempo}</p>
         <p className="text-sm">para acordar y realizar tu pago (hasta el {horaLimite})</p>
       </div>
+      <AvisoPlazo porCierre={porCierre} horario={horario} bloque={bloque} restante={restante} />
 
       <div className="space-y-2">
         <h2 className="font-titulos text-lg font-semibold text-texto">Acordemos tu pago por WhatsApp</h2>
@@ -113,9 +118,6 @@ export function PagoWhatsapp({ token, folio, totalCentavos, venceEn, enlace }: P
         </button>
       </form>
 
-      <p className="text-center text-xs text-texto-suave">
-        Si no se acuerda el pago antes del {horaLimite}, el pedido se cancela y el horario se libera.
-      </p>
     </section>
   )
 }

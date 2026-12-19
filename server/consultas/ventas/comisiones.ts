@@ -2,7 +2,7 @@ import 'server-only'
 import { and, asc, desc, gt, gte, lte, ne, eq, sql } from 'drizzle-orm'
 import { connection } from 'next/server'
 import { db } from '@/db'
-import { codigosDescuento, pedidos, solicitudesPago, user } from '@/db/schema'
+import { codigosDescuento, cuentasVendedor, pedidos, solicitudesPago, user } from '@/db/schema'
 
 export type EstadoComision = 'por_pagar' | 'solicitada' | 'en_proceso' | 'pagada'
 
@@ -118,6 +118,12 @@ export async function listarSolicitudesPago() {
     solicitadaEn: solicitudesPago.solicitadaEn,
     pagadaEn: solicitudesPago.pagadaEn,
     nota: solicitudesPago.nota,
+    comprobanteKey: solicitudesPago.comprobanteKey,
+    comprobanteTipo: solicitudesPago.comprobanteTipo,
+    cuentaTitular: cuentasVendedor.titular,
+    cuentaBanco: cuentasVendedor.banco,
+    cuentaClabe: cuentasVendedor.clabe,
+    cuentaTarjeta: cuentasVendedor.tarjeta,
     codigoId: codigosDescuento.id,
     codigo: codigosDescuento.codigo,
     nombre: sql<string>`coalesce(${codigosDescuento.referenteNombre}, ${user.name}, 'Sin nombre')`,
@@ -134,6 +140,7 @@ export async function listarSolicitudesPago() {
       .from(solicitudesPago)
       .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
       .leftJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .leftJoin(cuentasVendedor, eq(solicitudesPago.vendedorId, cuentasVendedor.vendedorId))
       .where(eq(solicitudesPago.estado, 'solicitada'))
       .orderBy(asc(solicitudesPago.fechaPago), asc(solicitudesPago.solicitadaEn)),
     db
@@ -141,6 +148,7 @@ export async function listarSolicitudesPago() {
       .from(solicitudesPago)
       .innerJoin(codigosDescuento, eq(solicitudesPago.codigoId, codigosDescuento.id))
       .leftJoin(user, eq(solicitudesPago.vendedorId, user.id))
+      .leftJoin(cuentasVendedor, eq(solicitudesPago.vendedorId, cuentasVendedor.vendedorId))
       .where(eq(solicitudesPago.estado, 'pagada'))
       .orderBy(desc(solicitudesPago.pagadaEn))
       .limit(20),

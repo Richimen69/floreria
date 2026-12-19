@@ -1,14 +1,34 @@
 'use server'
 
+import { randomUUID } from 'node:crypto'
 import { and, eq, gt, gte, isNull, lte, inArray } from 'drizzle-orm'
 import { updateTag } from 'next/cache'
 import { after } from 'next/server'
 import { db } from '@/db'
 import { pedidos, solicitudesPago } from '@/db/schema'
 import { requireAdmin } from '@/lib/permisos'
+import { subirArchivoPrivadoR2 } from '@/lib/r2'
 import { notificarPagoComision } from '@/server/notificaciones'
 
 type Resultado = { ok: boolean; mensaje: string }
+
+const TIPOS: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'application/pdf': 'pdf',
+}
+const MAXIMO = 5 * 1024 * 1024
+
+// Revisa y sube el comprobante (si viene). Devuelve un error en texto o los datos guardados
+async function subirComprobanteComision(archivo: FormDataEntryValue | null, solicitudId: number) {
+    if (!(archivo instanceof File) || archivo.size === 0) return { datos: null }
+    if (!TIPOS[archivo.type]) return { error: 'Sube una foto (JPG, PNG, WebP) o un PDF' }
+    if (archivo.size > MAXIMO) return { error: 'El comprobante no debe pesar más de 5 MB' }
+    const clave = `comprobantes-comisiones/${solicitudId}/${randomUUID()}.${TIPOS[archivo.type]}`
+    await subirArchivoPrivadoR2(clave, Buffer.from(await archivo.arrayBuffer()), archivo.type)
+    return { datos: { comprobanteKey: clave, comprobanteTipo: archivo.type, comprobanteSubidoEn: new Date() } }
+}
 
 // Marca como pagadas todas las comisiones "por pagar" de un código en un mes
 // (las que ya están en una solicitud del vendedor se pagan desde la solicitud)
@@ -81,23 +101,35 @@ export async function desmarcarComision(pedidoId: number): Promise<Resultado> {
 
 // ───────── Solicitudes de pago de los vendedores ─────────
 
-export async function marcarSolicitudPagada(id: number, nota: string): Promise<Resultado> {
+// formData: nota (opcional, la ve el vendedor) y comprobante (opcional; se puede adjuntar después)
+export async function marcarSolicitudPagada(id: number, formData: FormData): Promise<Resultado> {
     const sesion = await requireAdmin()
     if (!Number.isInteger(id)) return { ok: false, mensaje: 'Solicitud no válida' }
-    const texto = String(nota ?? '').trim().slice(0, 200) || null
+    const texto = String(formData.get('nota') ?? '').trim().slice(0, 200) || null
+    const montoEsperado = Number(formData.get('montoCentavos'))
+
+    // El vendedor pudo sumar comisiones mientras tenías la pantalla abierta
+    const [actual] = await db.select({ monto: solicitudesPago.montoCentavos }).from(solicitudesPago).where(eq(solicitudesPago.id, id)).limit(1)
+    if (!actual) return { ok: false, mensaje: 'La solicitud no existe' }
+    if (actual.monto !== montoEsperado) {
+        return { ok: false, mensaje: 'El vendedor sumó comisiones a esta solicitud y el monto cambió. Recarga la página y revisa el nuevo total.' }
+    }
+
+    const subida = await subirComprobanteComision(formData.get('comprobante'), id)
+    if ('error' in subida) return { ok: false, mensaje: subida.error! }
 
     const ok = await db.transaction(async (tx) => {
         const filas = await tx
             .update(solicitudesPago)
-            .set({ estado: 'pagada', pagadaEn: new Date(), pagadaPor: sesion.user.id, nota: texto })
-            .where(and(eq(solicitudesPago.id, id), eq(solicitudesPago.estado, 'solicitada')))
+            .set({ estado: 'pagada', pagadaEn: new Date(), pagadaPor: sesion.user.id, nota: texto, ...(subida.datos ?? {}) })
+            .where(and(eq(solicitudesPago.id, id), eq(solicitudesPago.estado, 'solicitada'), eq(solicitudesPago.montoCentavos, montoEsperado)))
             .returning({ id: solicitudesPago.id })
         if (filas.length === 0) return false
         await tx.update(pedidos).set({ comisionPagadaEn: new Date() }).where(eq(pedidos.solicitudPagoId, id))
         return true
     })
 
-    if (!ok) return { ok: false, mensaje: 'Esta solicitud ya estaba pagada' }
+    if (!ok) return { ok: false, mensaje: 'La solicitud cambió (ya estaba pagada o se le sumaron comisiones). Recarga la página.' }
     updateTag('pedidos')
     after(() => notificarPagoComision(id))
     return { ok: true, mensaje: 'Solicitud marcada como pagada; el vendedor ya la ve en su portal' }
@@ -122,4 +154,25 @@ export async function deshacerPagoSolicitud(id: number): Promise<Resultado> {
     if (!ok) return { ok: false, mensaje: 'Esta solicitud no estaba pagada' }
     updateTag('pedidos')
     return { ok: true, mensaje: 'Pago deshecho; la solicitud vuelve a estar pendiente' }
+}
+
+// Adjunta (o reemplaza) el comprobante de una solicitud ya pagada
+export async function adjuntarComprobanteSolicitud(id: number, formData: FormData): Promise<Resultado> {
+    await requireAdmin()
+    if (!Number.isInteger(id)) return { ok: false, mensaje: 'Solicitud no válida' }
+    if (!(formData.get('comprobante') instanceof File)) return { ok: false, mensaje: 'Elige una imagen o PDF del comprobante' }
+
+    const subida = await subirComprobanteComision(formData.get('comprobante'), id)
+    if ('error' in subida) return { ok: false, mensaje: subida.error! }
+    if (!subida.datos) return { ok: false, mensaje: 'Elige una imagen o PDF del comprobante' }
+
+    const filas = await db
+        .update(solicitudesPago)
+        .set(subida.datos)
+        .where(and(eq(solicitudesPago.id, id), eq(solicitudesPago.estado, 'pagada')))
+        .returning({ id: solicitudesPago.id })
+    if (filas.length === 0) return { ok: false, mensaje: 'Solo se adjunta comprobante a solicitudes pagadas' }
+
+    updateTag('pedidos')
+    return { ok: true, mensaje: 'Comprobante guardado; el vendedor ya lo ve en su portal' }
 }

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { comprimirFoto } from '@/lib/comprimir-foto'
 import { registrarEntrega, registrarNoEntrega } from '@/server/acciones/pedidos/entregas'
+import { CampoFoto } from './CampoFoto'
 
 type Props = {
   token: string
@@ -31,6 +32,7 @@ export function RegistroEntrega({ token, motivos, parentescos, destinatarioNombr
 
   async function elegirFoto(e: React.ChangeEvent<HTMLInputElement>) {
     const original = e.target.files?.[0]
+    e.target.value = '' // permite volver a elegir la misma foto
     if (!original) return
     const comprimida = await comprimirFoto(original)
     setFoto(comprimida)
@@ -40,7 +42,6 @@ export function RegistroEntrega({ token, motivos, parentescos, destinatarioNombr
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = new FormData(e.currentTarget)
-    datos.delete('archivo')
     if (foto) datos.set('foto', foto)
     setMensaje(null)
     iniciar(async () => {
@@ -64,18 +65,7 @@ export function RegistroEntrega({ token, motivos, parentescos, destinatarioNombr
   }
 
   const campoFoto = (
-    <div className="space-y-2">
-      <label className="block cursor-pointer rounded-xl border-2 border-dashed border-borde bg-superficie p-4 text-center">
-        {vista ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={vista} alt="Foto tomada" className="mx-auto max-h-64 rounded-lg object-contain" />
-        ) : (
-          <span className="text-base font-semibold text-texto">📷 {modo === 'entregado' ? 'Tomar foto de la entrega' : 'Tomar foto (opcional)'}</span>
-        )}
-        <input name="archivo" type="file" accept="image/*" capture="environment" onChange={elegirFoto} className="sr-only" />
-      </label>
-      {vista && <p className="text-center text-xs text-texto-suave">Toca la foto para tomar otra</p>}
-    </div>
+    <CampoFoto vista={vista} onElegir={elegirFoto} titulo={modo === 'entregado' ? 'Foto de la entrega' : 'Foto (opcional)'} />
   )
 
   return (

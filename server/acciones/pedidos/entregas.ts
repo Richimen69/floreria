@@ -10,6 +10,8 @@ import { db } from '@/db'
 import { pedidoEventos, pedidos } from '@/db/schema'
 import { DIAS_PARA_REPROGRAMAR, MOTIVOS_NO_ENTREGA, PARENTESCOS_ENTREGA, pinCorrecto } from '@/lib/entregas'
 import { sumarDias } from '@/lib/fechas'
+import { revisarCambio } from '@/lib/pedidos'
+import { requireAdmin } from '@/lib/permisos'
 import { subirArchivoPrivadoR2 } from '@/lib/r2'
 import { COOKIE_REPARTIDOR, DURACION_SESION_MS, crearSesionRepartidor, sesionRepartidorValida } from '@/lib/sesion-repartidor'
 import { ahoraEnAcapulco } from '@/server/calendario'
@@ -193,4 +195,87 @@ export async function registrarNoEntrega(token: string, formData: FormData): Pro
     updateTag('pedidos')
     after(() => notificarNoEntregado(p.id))
     return { ok: true, mensaje: 'Registrado como no entregado' }
+}
+// ───────── Desde el panel: registrar la entrega o corregir sus datos ─────────
+// Pide lo mismo que al repartidor (quién recibió y parentesco); aquí la foto es opcional.
+// Si el pedido ya está entregado, solo corrige los datos y no vuelve a avisar al cliente.
+export async function guardarEntregaAdmin(id: number, formData: FormData): Promise<Resultado> {
+    const sesion = await requireAdmin()
+    if (!Number.isInteger(id)) return { ok: false, mensaje: 'Pedido no válido' }
+
+    const recibio = String(formData.get('recibio') ?? '').trim().slice(0, 80)
+    if (recibio.length < 2) return { ok: false, mensaje: 'Escribe el nombre de quien recibió' }
+    const parentesco = String(formData.get('parentesco') ?? '')
+    if (!(parentesco in PARENTESCOS_ENTREGA)) return { ok: false, mensaje: 'Elige quién recibió' }
+    const notaEntrega = String(formData.get('notaEntrega') ?? '').trim().slice(0, 300) || null
+
+    let foto: string | null
+    try {
+        foto = await procesarFoto(formData.get('foto'), 'entregas', id)
+    } catch {
+        return { ok: false, mensaje: 'No se pudo procesar la foto. Intenta con otra.' }
+    }
+
+    const resumen = `recibió ${recibio} (${PARENTESCOS_ENTREGA[parentesco]})${notaEntrega ? ` · ${notaEntrega}` : ''}`
+
+    const resultado = await db.transaction(async (tx): Promise<Resultado & { nuevo?: boolean }> => {
+        const [actual] = await tx
+            .select({ estadoTrabajo: pedidos.estadoTrabajo, estadoPago: pedidos.estadoPago })
+            .from(pedidos)
+            .where(eq(pedidos.id, id))
+            .for('update')
+        if (!actual) return { ok: false, mensaje: 'El pedido no existe' }
+
+        // Corrección de una entrega ya registrada (la foto solo se cambia si se sube otra)
+        if (actual.estadoTrabajo === 'entregado') {
+            await tx
+                .update(pedidos)
+                .set({
+                    entregaRecibio: recibio,
+                    entregaParentesco: parentesco,
+                    entregaNota: notaEntrega,
+                    ...(foto ? { entregaFotoKey: foto } : {}),
+                })
+                .where(eq(pedidos.id, id))
+            await tx.insert(pedidoEventos).values({
+                pedidoId: id,
+                tipo: 'trabajo',
+                de: 'entregado',
+                a: 'entregado',
+                nota: `Datos de entrega corregidos desde el panel · ${resumen}${foto ? ' · foto nueva' : ''}`,
+                usuarioId: sesion.user.id,
+            })
+            return { ok: true, mensaje: 'Datos de entrega corregidos' }
+        }
+
+        const motivo = revisarCambio(actual, 'trabajo', 'entregado')
+        if (motivo) return { ok: false, mensaje: motivo }
+
+        await tx
+            .update(pedidos)
+            .set({
+                estadoTrabajo: 'entregado',
+                entregadoEn: new Date(),
+                entregaFotoKey: foto,
+                entregaRecibio: recibio,
+                entregaParentesco: parentesco,
+                entregaNota: notaEntrega,
+            })
+            .where(eq(pedidos.id, id))
+        await tx.insert(pedidoEventos).values({
+            pedidoId: id,
+            tipo: 'trabajo',
+            de: actual.estadoTrabajo,
+            a: 'entregado',
+            nota: `Registrado desde el panel · ${resumen}${foto ? '' : ' · sin foto'}`,
+            usuarioId: sesion.user.id,
+        })
+        return { ok: true, mensaje: 'Pedido marcado como entregado', nuevo: true }
+    })
+
+    if (resultado.ok) {
+        updateTag('pedidos')
+        if (resultado.nuevo) after(() => notificarAvanceTrabajo(id, 'entregado'))
+    }
+    return { ok: resultado.ok, mensaje: resultado.mensaje }
 }

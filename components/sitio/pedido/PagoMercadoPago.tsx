@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { formatearPrecio } from '@/lib/utils'
 import { enlacePagoMercadoPago } from '@/server/acciones/pedidos/pagos'
+import { AvisoPlazo } from './AvisoPlazo'
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
-type Props = { token: string; totalCentavos: number; venceEn: string }
+type Props = { token: string; totalCentavos: number; venceEn: string; porCierre: boolean; horario: string; bloque: string }
 
-export function PagoMercadoPago({ token, totalCentavos, venceEn }: Props) {
+export function PagoMercadoPago({ token, totalCentavos, venceEn, porCierre, horario, bloque }: Props) {
   const router = useRouter()
   const [ahora, setAhora] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -51,6 +52,7 @@ export function PagoMercadoPago({ token, totalCentavos, venceEn }: Props) {
         <p className="font-mono text-3xl font-semibold tabular-nums">{tiempo}</p>
         <p className="text-sm">para completar tu pago</p>
       </div>
+      <AvisoPlazo porCierre={porCierre} horario={horario} bloque={bloque} restante={restante} />
       <p className="text-sm text-texto-suave">Total a pagar: <strong className="text-texto">{formatearPrecio(totalCentavos)}</strong></p>
       <button
         type="button"

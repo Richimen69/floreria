@@ -9,7 +9,7 @@ import { instanteAcapulco, restarMinutos } from '@/lib/fechas'
 import { crearPreferencia, mercadoPagoDisponible } from '@/lib/mercadopago'
 import { obtenerSesion } from '@/lib/permisos'
 import { leerJson } from '@/lib/validaciones/calendario'
-import { MENSAJE_CODIGO_INVITADO, esquemaInvitado, validarCheckout } from '@/lib/validaciones/checkout'
+import { MENSAJE_CODIGO_INVITADO, esquemaInvitado, telefono, validarCheckout } from '@/lib/validaciones/checkout'
 import { cotizarCarrito } from '@/server/acciones/catalogo/carrito'
 import { ahoraEnAcapulco, pedidoOcupaCupo } from '@/server/calendario'
 import { evaluarCodigo } from '@/server/codigos'
@@ -34,10 +34,7 @@ class ErrorCodigo extends Error { }
 // Datos del cliente cuando un vendedor captura el pedido por él (por ejemplo, un huésped)
 const esquemaCliente = z.object({
   clienteNombre: z.string().trim().min(2, 'Escribe el nombre de tu cliente').max(80),
-  clienteTelefono: z
-    .string()
-    .transform((v) => v.replace(/\D/g, ''))
-    .refine((v) => v.length === 10, 'Escribe el celular de 10 dígitos de tu cliente'),
+  clienteTelefono: telefono('Escribe un celular válido de tu cliente'),
   clienteEmail: z
     .string()
     .trim()

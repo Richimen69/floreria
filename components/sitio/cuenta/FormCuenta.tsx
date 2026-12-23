@@ -6,6 +6,8 @@ import { useState, useTransition } from 'react'
 import { authClient } from '@/lib/auth-client'
 import { CasillaLegales } from '@/components/sitio/legales/CasillaLegales'
 import { registrarAceptacionLegal } from '@/server/acciones/cuenta/cuenta'
+import { CampoTelefono } from '@/components/sitio/comun/CampoTelefono'
+import { normalizarTelefono } from '@/lib/telefonos'
 
 const claseCampo =
   'w-full rounded-xl border border-borde bg-superficie px-3.5 py-2.5 text-base text-texto outline-none focus:border-primario focus:ring-4 focus:ring-primario/15 sm:text-sm'
@@ -31,13 +33,20 @@ export function FormCuenta({
     const password = String(d.get('password'))
     setError(null)
 
+    // México: 10 dígitos; extranjero: con su lada (+1…). Se guarda ya normalizado
+    const telefono = registro ? normalizarTelefono(String(d.get('telefono') ?? '')) : null
+    if (registro && !telefono) {
+      setError('Escribe un celular válido')
+      return
+    }
+
     iniciar(async () => {
       const r = registro
         ? await authClient.signUp.email({
           name: String(d.get('nombre')),
           email,
           password,
-          telefono: String(d.get('telefono')).replace(/\D/g, ''),
+          telefono: telefono!,
         })
         : await authClient.signIn.email({ email, password })
 
@@ -67,10 +76,7 @@ export function FormCuenta({
             <label htmlFor="nombre" className="block text-sm font-medium text-texto">Nombre</label>
             <input id="nombre" name="nombre" autoComplete="name" required minLength={2} className={claseCampo} />
           </div>
-          <div className="space-y-1.5">
-            <label htmlFor="telefono" className="block text-sm font-medium text-texto">Celular</label>
-            <input id="telefono" name="telefono" type="tel" inputMode="tel" autoComplete="tel" required pattern="[\d\s\-]{10,14}" className={claseCampo} />
-          </div>
+          <CampoTelefono id="telefono" etiqueta="Celular" />
         </>
       )}
       <div className="space-y-1.5">

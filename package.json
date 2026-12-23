@@ -26,6 +26,7 @@
     "@react-pdf/renderer": "^4.9.0",
     "better-auth": "^1.7.18",
     "drizzle-orm": "^0.45.4",
+    "libphonenumber-js": "^1.13.19",
     "maplibre-gl": "^6.16.0",
     "mercadopago": "^3.6.2",
     "next": "16.4.5",

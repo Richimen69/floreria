@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { LUGARES, TIPOS_LUGAR, detalleObligatorio } from '@/lib/lugares'
+import { normalizarTelefono } from '@/lib/telefonos'
 
 const coordenada = (min: number, max: number) =>
     z
@@ -8,8 +9,12 @@ const coordenada = (min: number, max: number) =>
         .transform((v) => (v ? Number(v) : null))
         .refine((v) => v === null || (Number.isFinite(v) && v >= min && v <= max), 'La ubicación marcada está fuera de nuestra zona de entrega')
 
-const telefono = (mensaje: string) =>
-    z.string().transform((v) => v.replace(/\D/g, '')).refine((v) => v.length === 10, mensaje)
+// México: 10 dígitos. Extranjero: con su lada (+1…, +34…). Se guarda ya normalizado
+export const telefono = (mensaje: string) =>
+    z
+        .string()
+        .transform((v) => normalizarTelefono(v) ?? '')
+        .refine((v) => v !== '', mensaje)
 const opcional = (max: number) =>
     z
         .string()
@@ -25,7 +30,7 @@ export const esquemaEntrega = z
         entregaLatitud: coordenada(16.5, 17.3),
         entregaLongitud: coordenada(-100.3, -99.4),
         destinatarioNombre: z.string().trim().min(2, '¿A quién se lo entregamos?').max(80),
-        destinatarioTelefono: telefono('Escribe el celular de 10 dígitos de quien recibe'),
+        destinatarioTelefono: telefono('Escribe un celular válido de quien recibe'),
         coloniaId: z.coerce.number({ error: 'Elige la colonia de la lista' }).int().positive('Elige la colonia de la lista'),
         calle: z.string().trim().min(5, 'Escribe calle y número').max(150),
         referencias: opcional(200),
@@ -79,7 +84,7 @@ export const esquemaDedicatoria = z
 
 // Paso 3: Finalizar
 export const esquemaFinal = z.object({
-    compradorTelefono: telefono('Escribe tu celular de 10 dígitos'),
+    compradorTelefono: telefono('Escribe un celular válido'),
     notas: opcional(300),
     aceptaLegales: z.string().optional().transform((v) => v === 'on'),
     metodoPago: z.enum(['transferencia', 'mercadopago', 'whatsapp'], { error: 'Elige cómo quieres pagar' }),

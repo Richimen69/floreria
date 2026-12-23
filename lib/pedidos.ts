@@ -59,7 +59,9 @@ export const PAGOS_INACTIVOS: EstadoPago[] = ['rechazado', 'vencido', 'cancelado
 // Para wa.me: los celulares de México llevan 52 al inicio
 export function whatsappMexico(telefono: string | null, mensaje?: string) {
     if (!telefono) return null
-    const numero = telefono.length === 10 ? `52${telefono}` : telefono
+    // México se guarda con 10 dígitos; el extranjero ya trae su lada con "+"
+    const digitos = telefono.replace(/\D/g, '')
+    const numero = !telefono.startsWith('+') && digitos.length === 10 ? `52${digitos}` : digitos
     return `https://wa.me/${numero}${mensaje ? `?text=${encodeURIComponent(mensaje)}` : ''}`
 }
 

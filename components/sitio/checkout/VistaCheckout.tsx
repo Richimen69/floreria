@@ -20,6 +20,8 @@ import { AvisoAnticipacion } from '@/components/sitio/carrito/AvisoAnticipacion'
 import { CasillaLegales } from '@/components/sitio/legales/CasillaLegales'
 import { SelectorUbicacion } from '@/components/sitio/checkout/SelectorUbicacion'
 import { Turnstile } from '@/components/sitio/checkout/Turnstile'
+import { CampoTelefono } from '@/components/sitio/comun/CampoTelefono'
+import { mostrarTelefono, normalizarTelefono } from '@/lib/telefonos'
 import type { DireccionConColonia } from '@/server/consultas/cuenta/direcciones'
 import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
 import { esquemaFactura } from '@/lib/validaciones/facturacion'
@@ -222,7 +224,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
             if (invitado) nuevos = { ...nuevos, ...erroresDe(esquemaInvitado.safeParse(datos)) }
             if (paraCliente) {
                 if (String(datos.clienteNombre ?? '').trim().length < 2) nuevos.clienteNombre = ['Escribe el nombre de tu cliente']
-                if (String(datos.clienteTelefono ?? '').replace(/\D/g, '').length !== 10) nuevos.clienteTelefono = ['Escribe el celular de 10 dígitos de tu cliente']
+                if (!normalizarTelefono(String(datos.clienteTelefono ?? ''))) nuevos.clienteTelefono = ['Escribe un celular válido de tu cliente']
                 const correo = String(datos.clienteEmail ?? '').trim()
                 if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) nuevos.clienteEmail = ['Correo no válido']
             }
@@ -379,13 +381,10 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                                     defaultValue={elegida?.destinatarioNombre}
                                     error={err('destinatarioNombre')}
                                 />
-                                <Campo
+                                <CampoTelefono
                                     key={k('destinatarioTelefono')}
                                     id="destinatarioTelefono"
                                     etiqueta="Celular de quien recibe"
-                                    type="tel"
-                                    inputMode="tel"
-                                    placeholder="10 dígitos"
                                     defaultValue={elegida?.destinatarioTelefono}
                                     error={err('destinatarioTelefono')}
                                     ayuda="Para coordinar la entrega"
@@ -669,7 +668,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                                         </p>
                                         <div className="grid gap-4 sm:grid-cols-2">
                                             <Campo id="clienteNombre" etiqueta="Nombre de tu cliente" error={err('clienteNombre')} />
-                                            <Campo id="clienteTelefono" etiqueta="Celular de tu cliente" type="tel" inputMode="tel" placeholder="10 dígitos" error={err('clienteTelefono')} />
+                                            <CampoTelefono id="clienteTelefono" etiqueta="Celular de tu cliente" error={err('clienteTelefono')} />
                                             <div className="sm:col-span-2">
                                                 <Campo
                                                     id="clienteEmail"
@@ -712,12 +711,9 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                                     </div>
                                 </>
                             )}
-                            <Campo
+                            <CampoTelefono
                                 id="compradorTelefono"
                                 etiqueta="Tu celular"
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="tel"
                                 defaultValue={usuario?.telefono}
                                 error={err('compradorTelefono')}
                                 ayuda="Para avisarte sobre tu pedido"
@@ -938,7 +934,7 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="text-texto-suave">
                                         <p className="font-medium text-texto">Entrega</p>
-                                        <p>{resumen.destinatarioNombre} · {resumen.destinatarioTelefono}</p>
+                                        <p>{resumen.destinatarioNombre} · {mostrarTelefono(resumen.destinatarioTelefono)}</p>
                                         <p>{resumen.calle}, {colonia?.nombre}</p>
                                         {tipoLugar !== 'casa' && (
                                             <p>

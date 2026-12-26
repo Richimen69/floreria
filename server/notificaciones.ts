@@ -53,6 +53,7 @@ async function cargar(id: number) {
     productos: items,
     descuentoCentavos: p.descuentoCentavos,
     codigo: p.codigoTexto,
+    puntosUsados: p.puntosUsados,
   }
   return { p, a, marca, pedido }
 }
@@ -154,6 +155,7 @@ export async function notificarAvanceTrabajo(id: number, estado: 'en_ruta' | 'en
         fechaHora: d.p.entregadoEn
           ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Mexico_City' }).format(d.p.entregadoEn)
           : null,
+        puntosGanados: d.p.puntosAcreditadosEn ? d.p.puntosPorGanar : 0,
       })
   await enviarCorreo({ para: d.p.compradorEmail, responderA: d.a.email, ...correo })
 }

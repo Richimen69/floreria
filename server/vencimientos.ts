@@ -4,6 +4,7 @@ import { after, connection } from 'next/server'
 import { db } from '@/db'
 import { pedidoEventos, pedidos } from '@/db/schema'
 import { devolverExistencias } from '@/server/existencias'
+import { devolverPuntosDePedido } from '@/server/puntos'
 import { notificarCancelacion } from '@/server/notificaciones'
 
 export async function vencerPedidosExpirados() {
@@ -24,6 +25,7 @@ export async function vencerPedidosExpirados() {
         nota: v.metodoPago === 'transferencia' ? 'No se recibió el comprobante a tiempo' : 'No se completó el pago a tiempo',
       })
       await devolverExistencias(tx, v.id)
+      await devolverPuntosDePedido(tx, v.id)
     }
 
     return vencidos.map((v) => v.id)

@@ -7,6 +7,7 @@ import { pedidoEventos, pedidos } from '@/db/schema'
 import { ESTADOS_PAGO, ESTADOS_TRABAJO, revisarCambio, revisarCancelacion } from '@/lib/pedidos'
 import { requireAdmin } from '@/lib/permisos'
 import { ErrorExistencias, descontarExistencias, devolverExistencias } from '@/server/existencias'
+import { ErrorPuntos, devolverPuntosDePedido, recobrarPuntosDePedido } from '@/server/puntos'
 import {
   notificarAvanceTrabajo,
   notificarCancelacion,
@@ -98,6 +99,7 @@ export async function cancelarPedido(id: number, motivo: string): Promise<Result
       usuarioId: sesion.user.id,
     })
     await devolverExistencias(tx, id)
+    await devolverPuntosDePedido(tx, id)
 
     return {
       ok: true,
@@ -130,6 +132,7 @@ export async function rechazarPago(id: number, motivo: string): Promise<Resultad
       .where(eq(pedidos.id, id))
     await tx.insert(pedidoEventos).values({ pedidoId: id, tipo: 'pago', de: 'en_revision', a: 'rechazado', nota, usuarioId: sesion.user.id })
     await devolverExistencias(tx, id)
+    await devolverPuntosDePedido(tx, id)
     return { ok: true, mensaje: 'Comprobante rechazado; el pedido se canceló y el horario se liberó' }
   })
 
@@ -369,6 +372,9 @@ export async function reactivarPedido(
         )
       }
 
+      // Si al cancelarse se le regresaron los puntos que usó, se le vuelven a descontar
+      await recobrarPuntosDePedido(tx, id)
+
       const nuevoPago = modo === 'pagado' ? 'pagado' : 'pendiente'
       await tx
         .update(pedidos)
@@ -410,6 +416,12 @@ export async function reactivarPedido(
     }
     if (error instanceof ErrorExistencias) {
       return { ok: false, mensaje: `Ya no hay existencias suficientes de “${error.message}”. Ajústalas en el producto y vuelve a intentar.` }
+    }
+    if (error instanceof ErrorPuntos) {
+      return {
+        ok: false,
+        mensaje: `El cliente ya no tiene los puntos que había usado en este pedido (${error.message.toLowerCase()}). Dale puntos desde su ficha en Clientes o pídele que haga un pedido nuevo.`,
+      }
     }
     throw error
   }

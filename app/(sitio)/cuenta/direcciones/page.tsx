@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { BorrarDireccion } from '@/components/sitio/cuenta/BorrarDireccion'
 import { LUGARES } from '@/lib/lugares'
+import { mostrarTelefono } from '@/lib/telefonos'
 import { obtenerSesion } from '@/lib/permisos'
 import { listarDirecciones } from '@/server/consultas/cuenta/direcciones'
 
@@ -38,7 +39,7 @@ async function Contenido() {
             <div className="min-w-0 flex-1 space-y-1 text-sm">
               <p className="font-semibold text-texto">{nombre}</p>
               <p className="text-texto-suave">
-                Para {d.destinatarioNombre} · {d.destinatarioTelefono}
+                Para {d.destinatarioNombre} · {mostrarTelefono(d.destinatarioTelefono)}
               </p>
               <p className="text-texto-suave">
                 {d.calle}, {d.colonia.nombre}, C.P. {d.colonia.cp}

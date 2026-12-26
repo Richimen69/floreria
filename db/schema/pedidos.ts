@@ -106,6 +106,12 @@ export const pedidos = pgTable(
         solicitudPagoId: integer('solicitud_pago_id').references(() => solicitudesPago.id, { onDelete: 'set null' }),
         creadoPorVendedor: boolean('creado_por_vendedor').notNull().default(false), // un vendedor lo capturó para su cliente
 
+        // Cashback (1 punto = $1)
+        puntosUsados: integer('puntos_usados').notNull().default(0), // se restan del total
+        puntosPorGanar: integer('puntos_por_ganar').notNull().default(0), // calculados al comprar; se acreditan al entregar
+        puntosAcreditadosEn: timestamp('puntos_acreditados_en', { withTimezone: true }),
+        puntosDevueltosEn: timestamp('puntos_devueltos_en', { withTimezone: true }), // si se canceló y se regresaron los usados
+
         // Entrega registrada por el repartidor
         tokenEntrega: uuid('token_entrega').notNull().defaultRandom().unique(), // lo lleva el QR de la hoja
         entregadoEn: timestamp('entregado_en', { withTimezone: true }),

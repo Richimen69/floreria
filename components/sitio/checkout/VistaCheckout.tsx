@@ -22,6 +22,7 @@ import { SelectorUbicacion } from '@/components/sitio/checkout/SelectorUbicacion
 import { Turnstile } from '@/components/sitio/checkout/Turnstile'
 import { CampoTelefono } from '@/components/sitio/comun/CampoTelefono'
 import { mostrarTelefono, normalizarTelefono } from '@/lib/telefonos'
+import { maximoUsable, puntosPorGanar, type ReglasPuntos } from '@/lib/puntos'
 import type { DireccionConColonia } from '@/server/consultas/cuenta/direcciones'
 import { REGIMENES_FISCALES, USOS_CFDI } from '@/lib/facturacion'
 import { esquemaFactura } from '@/lib/validaciones/facturacion'
@@ -63,6 +64,8 @@ type Props = {
     whatsapp: string | null
     usuario: { nombre: string; email: string; telefono: string } | null // null = compra como invitado
     turnstileSiteKey: string | null // solo para invitados
+    puntos: { reglas: ReglasPuntos; saldo: number } | null // cashback: solo con cuenta y activo
+    cashbackActivo: boolean
     pago: { transferencia: boolean; mercadoPago: boolean; whatsapp: boolean; banco: string | null; plazoMinutos: number; plazoWhatsappMinutos: number }
     legales: { slug: string; titulo: string }[]
     direcciones: DireccionConColonia[]
@@ -78,9 +81,11 @@ const TITULOS: Record<Paso, string> = {
     3: 'Finaliza tu pedido',
 }
 
-export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
+export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, puntos, cashbackActivo, pago, legales, direcciones, facturacion, datosFiscales }: Props) {
     const invitado = usuario === null
     const [reinicioTurnstile, setReinicioTurnstile] = useState(0)
+    const [usarPuntos, setUsarPuntos] = useState(false)
+    const [cantidadPuntos, setCantidadPuntos] = useState<number | null>(null) // null = el máximo
     const router = useRouter()
     const montado = useMontado()
     const estado = useCarrito()
@@ -167,7 +172,14 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
     const sinCobertura = colonia !== null && !colonia.conCobertura
     const envio = colonia?.conCobertura ? (colonia.costoCentavos ?? 0) : 0
     const descuento = c.descuento
-    const total = c.total - descuento + envio
+    const totalSinPuntos = c.total - descuento + envio
+
+    // Cashback (no aplica a pedidos de un vendedor para su cliente)
+    const conPuntos = puntos !== null && !paraCliente
+    const maxPuntos = conPuntos ? maximoUsable(puntos.reglas, puntos.saldo, totalSinPuntos) : 0
+    const puntosUsados = usarPuntos ? Math.min(Math.max(1, cantidadPuntos ?? maxPuntos), maxPuntos) : 0
+    const puntosGanados = conPuntos ? puntosPorGanar(puntos.reglas, c.total, descuento, puntosUsados) : 0
+    const total = totalSinPuntos - puntosUsados * 100
 
     const whatsappSinCobertura = enlaceWhatsapp(
         whatsapp,
@@ -1088,6 +1100,58 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                             </>
                         )}
                     </div>
+                    {conPuntos && (
+                        <div className="space-y-2 border-t border-borde pt-3 text-sm">
+                            <input type="hidden" name="puntosUsar" value={puntosUsados} />
+                            <p className="font-medium text-texto">
+                                Tus puntos: <span className="tabular-nums">{puntos.saldo}</span>
+                                <span className="font-normal text-texto-suave"> (${puntos.saldo})</span>
+                            </p>
+                            {maxPuntos > 0 ? (
+                                <>
+                                    <label className="flex cursor-pointer items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            checked={usarPuntos}
+                                            onChange={(e) => setUsarPuntos(e.target.checked)}
+                                            className="h-4 w-4 accent-primario"
+                                        />
+                                        <span className="text-texto">Usar mis puntos en este pedido</span>
+                                    </label>
+                                    {usarPuntos && (
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="number"
+                                                min={1}
+                                                max={maxPuntos}
+                                                value={puntosUsados}
+                                                onChange={(e) => setCantidadPuntos(Math.floor(Number(e.target.value)) || 1)}
+                                                className={`${claseCampo.replace('w-full', '')} w-24 shrink-0 tabular-nums`}
+                                                aria-label="Puntos a usar"
+                                            />
+                                            <span className="text-xs text-texto-suave">de {maxPuntos} que puedes usar aquí</span>
+                                        </div>
+                                    )}
+                                    <p className="text-xs text-texto-suave">Puedes pagar con puntos hasta el {puntos.reglas.usoMaxPorcentaje}% del pedido.</p>
+                                </>
+                            ) : puntos.saldo < puntos.reglas.minimo ? (
+                                <p className="text-xs text-texto-suave">
+                                    {puntos.saldo > 0 ? `Te faltan ${puntos.reglas.minimo - puntos.saldo} puntos para poder usarlos.` : `Puedes usar tus puntos desde que juntes ${puntos.reglas.minimo}.`}
+                                </p>
+                            ) : null}
+                            {err('puntosUsar') && <p className="text-xs text-red-700">{err('puntosUsar')}</p>}
+                            {puntosGanados > 0 && (
+                                <p className="rounded-lg bg-green-50 px-3 py-2 text-xs text-green-800">
+                                    Con este pedido ganarás <strong>{puntosGanados} puntos</strong> al entregarse.
+                                </p>
+                            )}
+                        </div>
+                    )}
+                    {cashbackActivo && invitado && (
+                        <p className="border-t border-borde pt-3 text-xs text-texto-suave">
+                            <Link href="/cuenta/registro?volver=/checkout" className="font-semibold text-primario hover:underline">Crea tu cuenta</Link> y gana puntos con cada compra.
+                        </p>
+                    )}
                     <div className="space-y-1.5 border-t border-borde pt-3 text-sm">
                         <div className="flex justify-between text-texto-suave"><span>Subtotal</span><span>{formatearPrecio(c.total)}</span></div>
                         <div className="flex justify-between text-texto-suave">
@@ -1098,6 +1162,12 @@ export function VistaCheckout({ vendedor, whatsapp, usuario, turnstileSiteKey, p
                             <div className="flex justify-between text-green-700">
                                 <span>Descuento ({c.codigo?.texto})</span>
                                 <span>−{formatearPrecio(descuento)}</span>
+                            </div>
+                        )}
+                        {puntosUsados > 0 && (
+                            <div className="flex justify-between text-green-700">
+                                <span>Puntos ({puntosUsados})</span>
+                                <span>−{formatearPrecio(puntosUsados * 100)}</span>
                             </div>
                         )}
                         {c.temporada && <p className="text-xs text-acento">Precios de temporada: {c.temporada}</p>}

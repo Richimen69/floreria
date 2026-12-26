@@ -54,6 +54,13 @@ export const ajustesSitio = pgTable(
     avisoFacturacion: text('aviso_facturacion'),
     pinRepartidoresHash: text('pin_repartidores_hash'),
 
+    // Cashback: 1 punto = $1. Empieza apagado hasta que la dueña lo active
+    cashbackActivo: boolean('cashback_activo').notNull().default(false),
+    cashbackPorcentaje: integer('cashback_porcentaje').notNull().default(5), // % que se gana
+    puntosUsoMaxPorcentaje: integer('puntos_uso_max_porcentaje').notNull().default(50), // % del pedido pagable con puntos
+    puntosMinimo: integer('puntos_minimo').notNull().default(100), // saldo mínimo para poder usarlos
+    puntosVigenciaMeses: integer('puntos_vigencia_meses').notNull().default(12),
+
     // Redes
     facebookUrl: text("facebook_url"),
     instagramUrl: text("instagram_url"),

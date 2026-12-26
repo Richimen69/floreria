@@ -17,6 +17,7 @@ import { COOKIE_REPARTIDOR, DURACION_SESION_MS, crearSesionRepartidor, sesionRep
 import { ahoraEnAcapulco } from '@/server/calendario'
 import { obtenerAjustes } from '@/server/consultas/sitio/ajustes'
 import { notificarAvanceTrabajo, notificarNoEntregado } from '@/server/notificaciones'
+import { acreditarPuntosDePedido } from '@/server/puntos'
 
 type Resultado = { ok: boolean; mensaje: string }
 const esToken = (t: string) => /^[0-9a-f-]{36}$/i.test(t)
@@ -133,6 +134,7 @@ export async function registrarEntrega(token: string, formData: FormData): Promi
             a: 'entregado',
             nota: `Registrado por el repartidor · recibió ${recibio} (${PARENTESCOS_ENTREGA[parentesco]})${notaEntrega ? ` · ${notaEntrega}` : ''}`,
         })
+        await acreditarPuntosDePedido(tx, p.id) // cashback: se gana al entregar
         return true
     })
 
@@ -270,6 +272,7 @@ export async function guardarEntregaAdmin(id: number, formData: FormData): Promi
             nota: `Registrado desde el panel · ${resumen}${foto ? '' : ' · sin foto'}`,
             usuarioId: sesion.user.id,
         })
+        await acreditarPuntosDePedido(tx, id) // cashback: se gana al entregar
         return { ok: true, mensaje: 'Pedido marcado como entregado', nuevo: true }
     })
 

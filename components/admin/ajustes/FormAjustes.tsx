@@ -375,6 +375,53 @@ export function FormAjustes({ ajustes }: { ajustes: AjustesSitio }) {
             />
           </Seccion>
 
+          <Seccion titulo="Cashback (puntos)" descripcion="Tus clientes con cuenta ganan puntos al recibir su pedido y los usan en sus siguientes compras. 1 punto = $1.">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-borde p-4 md:col-span-2">
+              <input type="checkbox" name="cashbackActivo" defaultChecked={ajustes.cashbackActivo} className="mt-0.5 h-4 w-4 accent-primario" />
+              <span>
+                <span className="block text-sm font-medium text-texto">Activar cashback</span>
+                <span className="block text-xs text-texto-suave">
+                  Si lo apagas, ya no se ganan ni se usan puntos en el checkout, pero tus clientes conservan su saldo
+                </span>
+              </span>
+            </label>
+            <Campo
+              nombre="cashbackPorcentaje"
+              etiqueta="% que se gana por pedido"
+              tipo="number"
+              valor={String(ajustes.cashbackPorcentaje)}
+              error={err('cashbackPorcentaje')}
+              ayuda="Sobre lo que se paga por los productos, sin envío. 5 = un pedido de $1,000 da 50 puntos"
+            />
+            <Campo
+              nombre="puntosUsoMaxPorcentaje"
+              etiqueta="% máximo del pedido que se paga con puntos"
+              tipo="number"
+              valor={String(ajustes.puntosUsoMaxPorcentaje)}
+              error={err('puntosUsoMaxPorcentaje')}
+              ayuda="50 = el cliente siempre paga al menos la mitad"
+            />
+            <Campo
+              nombre="puntosMinimo"
+              etiqueta="Mínimo de puntos para poder usarlos"
+              tipo="number"
+              valor={String(ajustes.puntosMinimo)}
+              error={err('puntosMinimo')}
+              ayuda="0 = los puede usar desde el primer punto"
+            />
+            <Campo
+              nombre="puntosVigenciaMeses"
+              etiqueta="Meses para que venzan"
+              tipo="number"
+              valor={String(ajustes.puntosVigenciaMeses)}
+              error={err('puntosVigenciaMeses')}
+              ayuda="Cuenta desde que se ganan. Cambiarlo no afecta los puntos que ya tienen tus clientes"
+            />
+            <p className="rounded-xl bg-fondo p-3 text-xs text-texto-suave md:col-span-2">
+              El % que se gana se guarda en cada pedido al comprarse: si lo cambias, los pedidos que ya están en camino conservan el que tenían.
+            </p>
+          </Seccion>
+
           <Seccion titulo="Repartidores" descripcion="Para registrar entregas escaneando el QR de la hoja.">
             <div className="space-y-1.5">
               <Etiqueta htmlFor="pinRepartidores">PIN de repartidores</Etiqueta>

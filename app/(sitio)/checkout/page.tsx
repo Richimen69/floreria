@@ -9,6 +9,8 @@ import { mercadoPagoDisponible } from '@/lib/mercadopago'
 import { listarDirecciones } from '@/server/consultas/cuenta/direcciones'
 import { listarDatosFiscales } from '@/server/consultas/cuenta/facturacion'
 import { codigoDeVendedor } from '@/server/consultas/ventas/vendedor'
+import { reglasDe } from '@/lib/puntos'
+import { saldoPuntos } from '@/server/puntos'
 
 export const metadata: Metadata = { title: 'Finalizar pedido', robots: { index: false } }
 
@@ -23,12 +25,17 @@ async function Contenido() {
         sesion ? listarDatosFiscales(sesion.user.id) : [],
         sesion ? codigoDeVendedor(sesion.user.id) : null,
     ])
+    // Cashback: solo con cuenta y si está activo
+    const reglas = reglasDe(a)
+    const puntos = sesion && reglas.activo ? { reglas, saldo: await saldoPuntos(sesion.user.id) } : null
 
     return (
         <VistaCheckout
             vendedor={codigoVendedor?.activo ? { codigo: codigoVendedor.codigo } : null}
             whatsapp={a.whatsapp}
             usuario={sesion ? { nombre: sesion.user.name, email: sesion.user.email, telefono: sesion.user.telefono ?? '' } : null}
+            puntos={puntos}
+            cashbackActivo={reglas.activo}
             turnstileSiteKey={sesion ? null : (process.env.TURNSTILE_SITE_KEY ?? null)}
             pago={{
                 transferencia: a.transferenciaActiva,

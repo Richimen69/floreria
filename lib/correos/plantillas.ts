@@ -28,7 +28,7 @@ function filas(datos: [string, string][]) {
 
 function plantilla(m: Marca, titulo: string, cuerpo: string) {
     const encabezado = m.logoUrl
-        ? `<img src="${m.logoUrl}" alt="${escapar(m.nombre)}" height="48" style="height:48px">`
+        ? `<img src="${m.logoUrl}" alt="${escapar(m.nombre)}" width="96" height="96" style="display:block;width:96px;height:96px;border-radius:50%;object-fit:cover">`
         : `<span style="font-size:22px;font-weight:700;color:${m.color}">${escapar(m.nombre)}</span>`
 
     return `<!doctype html><html lang="es"><body style="margin:0;background:#f6f2ef;font-family:Arial,sans-serif;color:#222">
@@ -64,6 +64,7 @@ export type PedidoCorreo = {
     productos: { nombre: string; cantidad: number; disenoNombre: string | null }[]
     descuentoCentavos: number
     codigo: string | null
+    puntosUsados: number
 }
 
 function resumenPedido(ped: PedidoCorreo) {
@@ -75,6 +76,9 @@ function resumenPedido(ped: PedidoCorreo) {
         ...ped.productos.map((x) => [`${x.cantidad} ×`, x.disenoNombre ? `${x.nombre} (${x.disenoNombre})` : x.nombre] as [string, string]),
         ...(ped.descuentoCentavos > 0
             ? [[`Descuento${ped.codigo ? ` (${ped.codigo})` : ''}`, `−${formatearPrecio(ped.descuentoCentavos)}`] as [string, string]]
+            : []),
+        ...(ped.puntosUsados > 0
+            ? [[`Puntos usados (${ped.puntosUsados})`, `−${formatearPrecio(ped.puntosUsados * 100)}`] as [string, string]]
             : []),
         ['Total', formatearPrecio(ped.totalCentavos)],
 
@@ -196,7 +200,13 @@ export function pedidoEnCamino(m: Marca, ped: PedidoCorreo) {
     }
 }
 
-export type DatosEntrega = { recibio: string | null; parentesco: string | null; nota: string | null; fechaHora: string | null }
+export type DatosEntrega = {
+    recibio: string | null
+    parentesco: string | null
+    nota: string | null
+    fechaHora: string | null
+    puntosGanados?: number // cashback acreditado con esta entrega
+}
 
 export function pedidoEntregado(m: Marca, ped: PedidoCorreo, entrega: DatosEntrega) {
     const url = `${m.sitioUrl}/pedido/${ped.token}`
@@ -212,9 +222,12 @@ export function pedidoEntregado(m: Marca, ped: PedidoCorreo, entrega: DatosEntre
                 ...(recibio ? [['Recibió', recibio] as [string, string]] : []),
                 ...(entrega.nota ? [['Notas del repartidor', entrega.nota] as [string, string]] : []),
             ]) +
+            (entrega.puntosGanados
+                ? p(`🌸 <strong>Ganaste ${entrega.puntosGanados} puntos</strong> con este pedido. Úsalos en tu próxima compra: cada punto vale $1. <a href="${m.sitioUrl}/cuenta/puntos" style="color:${m.color}">Ver mis puntos</a>`)
+                : '') +
             boton(url, 'Ver mi pedido', m.color),
         ),
-        texto: `Entregamos tu pedido ${ped.folio}.${recibio ? ` Recibió: ${recibio}.` : ''}${entrega.nota ? ` Notas: ${entrega.nota}.` : ''} Detalles: ${url}`,
+        texto: `Entregamos tu pedido ${ped.folio}.${recibio ? ` Recibió: ${recibio}.` : ''}${entrega.nota ? ` Notas: ${entrega.nota}.` : ''}${entrega.puntosGanados ? ` Ganaste ${entrega.puntosGanados} puntos para tu próxima compra.` : ''} Detalles: ${url}`,
     }
 }
 
@@ -249,86 +262,86 @@ export function pedidoRecibidoWhatsapp(m: Marca, ped: PedidoCorreo, horaLimite: 
 }
 
 export function facturaEmitida(m: Marca, ped: PedidoCorreo) {
-  const url = `${m.sitioUrl}/pedido/${ped.token}`
-  return {
-    asunto: `Tu factura del pedido ${ped.folio}`,
-    html: plantilla(
-      m,
-      'Tu factura está lista',
-      p(`Ya emitimos la factura de tu pedido <strong>${escapar(ped.folio)}</strong>. Puedes descargar el PDF y el XML desde tu pedido.`) +
-        boton(url, 'Descargar mi factura', m.color),
-    ),
-    texto: `Tu factura del pedido ${ped.folio} está lista. Descárgala en: ${url}`,
-  }
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    return {
+        asunto: `Tu factura del pedido ${ped.folio}`,
+        html: plantilla(
+            m,
+            'Tu factura está lista',
+            p(`Ya emitimos la factura de tu pedido <strong>${escapar(ped.folio)}</strong>. Puedes descargar el PDF y el XML desde tu pedido.`) +
+            boton(url, 'Descargar mi factura', m.color),
+        ),
+        texto: `Tu factura del pedido ${ped.folio} está lista. Descárgala en: ${url}`,
+    }
 }
 
 export function pedidoNoEntregado(m: Marca, ped: PedidoCorreo, motivo: string, hastaTexto: string) {
-  const url = `${m.sitioUrl}/pedido/${ped.token}`
-  return {
-    asunto: `No pudimos entregar tu pedido ${ped.folio}`,
-    html: plantilla(
-      m,
-      'No pudimos entregar tu pedido',
-      p(`Intentamos entregar tu pedido <strong>${escapar(ped.folio)}</strong>, pero no fue posible: <strong>${escapar(motivo)}</strong>.`) +
-        p(`Elige una nueva fecha y franja de entrega, <strong>sin costo</strong>, a más tardar el ${escapar(hastaTexto)}.`) +
-        boton(url, 'Elegir nueva fecha', m.color),
-    ),
-    texto: `No pudimos entregar tu pedido ${ped.folio} (${motivo}). Elige una nueva fecha, sin costo, a más tardar el ${hastaTexto}: ${url}`,
-  }
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    return {
+        asunto: `No pudimos entregar tu pedido ${ped.folio}`,
+        html: plantilla(
+            m,
+            'No pudimos entregar tu pedido',
+            p(`Intentamos entregar tu pedido <strong>${escapar(ped.folio)}</strong>, pero no fue posible: <strong>${escapar(motivo)}</strong>.`) +
+            p(`Elige una nueva fecha y franja de entrega, <strong>sin costo</strong>, a más tardar el ${escapar(hastaTexto)}.`) +
+            boton(url, 'Elegir nueva fecha', m.color),
+        ),
+        texto: `No pudimos entregar tu pedido ${ped.folio} (${motivo}). Elige una nueva fecha, sin costo, a más tardar el ${hastaTexto}: ${url}`,
+    }
 }
 
 export function cambioFechaEntrega(m: Marca, ped: PedidoCorreo) {
-  const url = `${m.sitioUrl}/pedido/${ped.token}`
-  return {
-    asunto: `Nueva fecha de entrega · ${ped.folio}`,
-    html: plantilla(
-      m,
-      'Cambiamos la fecha de tu entrega',
-      p(`Tu pedido <strong>${escapar(ped.folio)}</strong> se entregará el <strong>${escapar(ped.fechaTexto)}</strong>, entre ${escapar(ped.bloque)}.`) +
-        boton(url, 'Ver mi pedido', m.color),
-    ),
-    texto: `Tu pedido ${ped.folio} se entregará el ${ped.fechaTexto}, entre ${ped.bloque}. Detalles: ${url}`,
-  }
+    const url = `${m.sitioUrl}/pedido/${ped.token}`
+    return {
+        asunto: `Nueva fecha de entrega · ${ped.folio}`,
+        html: plantilla(
+            m,
+            'Cambiamos la fecha de tu entrega',
+            p(`Tu pedido <strong>${escapar(ped.folio)}</strong> se entregará el <strong>${escapar(ped.fechaTexto)}</strong>, entre ${escapar(ped.bloque)}.`) +
+            boton(url, 'Ver mi pedido', m.color),
+        ),
+        texto: `Tu pedido ${ped.folio} se entregará el ${ped.fechaTexto}, entre ${ped.bloque}. Detalles: ${url}`,
+    }
 }
 // ───────── Comisiones de vendedores ─────────
 
 export function solicitudPagoComision(
-  m: Marca,
-  s: { vendedor: string; codigo: string; montoCentavos: number; pedidos: number; fechaPagoTexto: string },
-  urlPanel: string,
+    m: Marca,
+    s: { vendedor: string; codigo: string; montoCentavos: number; pedidos: number; fechaPagoTexto: string },
+    urlPanel: string,
 ) {
-  return {
-    asunto: `Solicitud de pago de comisiones · ${s.codigo}`,
-    html: plantilla(
-      m,
-      'Nueva solicitud de pago de comisiones',
-      p(`<strong>${escapar(s.vendedor)}</strong> solicitó el pago de sus comisiones.`) +
-      filas([
-        ['Código', s.codigo],
-        ['Pedidos', String(s.pedidos)],
-        ['Monto', formatearPrecio(s.montoCentavos)],
-        ['Día de pago', s.fechaPagoTexto],
-      ]) +
-      boton(urlPanel, 'Ver en Comisiones', m.color),
-    ),
-    texto: `${s.vendedor} (${s.codigo}) solicitó el pago de ${formatearPrecio(s.montoCentavos)} por ${s.pedidos} pedido(s). Día de pago: ${s.fechaPagoTexto}. Panel: ${urlPanel}`,
-  }
+    return {
+        asunto: `Solicitud de pago de comisiones · ${s.codigo}`,
+        html: plantilla(
+            m,
+            'Nueva solicitud de pago de comisiones',
+            p(`<strong>${escapar(s.vendedor)}</strong> solicitó el pago de sus comisiones.`) +
+            filas([
+                ['Código', s.codigo],
+                ['Pedidos', String(s.pedidos)],
+                ['Monto', formatearPrecio(s.montoCentavos)],
+                ['Día de pago', s.fechaPagoTexto],
+            ]) +
+            boton(urlPanel, 'Ver en Comisiones', m.color),
+        ),
+        texto: `${s.vendedor} (${s.codigo}) solicitó el pago de ${formatearPrecio(s.montoCentavos)} por ${s.pedidos} pedido(s). Día de pago: ${s.fechaPagoTexto}. Panel: ${urlPanel}`,
+    }
 }
 
 export function pagoComisionRealizado(
-  m: Marca,
-  s: { nombre: string; codigo: string; montoCentavos: number; nota: string | null },
+    m: Marca,
+    s: { nombre: string; codigo: string; montoCentavos: number; nota: string | null },
 ) {
-  const url = `${m.sitioUrl}/vendedor`
-  return {
-    asunto: `Pagamos tus comisiones · ${formatearPrecio(s.montoCentavos)}`,
-    html: plantilla(
-      m,
-      `¡Listo, ${s.nombre}!`,
-      p(`Registramos el pago de tus comisiones con el código <strong>${escapar(s.codigo)}</strong>.`) +
-      filas([['Monto', formatearPrecio(s.montoCentavos)], ...(s.nota ? [['Detalle', s.nota] as [string, string]] : [])]) +
-      boton(url, 'Ver mi portal', m.color),
-    ),
-    texto: `Registramos el pago de ${formatearPrecio(s.montoCentavos)} por tus comisiones (${s.codigo}).${s.nota ? ` ${s.nota}.` : ''} Detalle: ${url}`,
-  }
+    const url = `${m.sitioUrl}/vendedor`
+    return {
+        asunto: `Pagamos tus comisiones · ${formatearPrecio(s.montoCentavos)}`,
+        html: plantilla(
+            m,
+            `¡Listo, ${s.nombre}!`,
+            p(`Registramos el pago de tus comisiones con el código <strong>${escapar(s.codigo)}</strong>.`) +
+            filas([['Monto', formatearPrecio(s.montoCentavos)], ...(s.nota ? [['Detalle', s.nota] as [string, string]] : [])]) +
+            boton(url, 'Ver mi portal', m.color),
+        ),
+        texto: `Registramos el pago de ${formatearPrecio(s.montoCentavos)} por tus comisiones (${s.codigo}).${s.nota ? ` ${s.nota}.` : ''} Detalle: ${url}`,
+    }
 }

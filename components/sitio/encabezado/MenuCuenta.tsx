@@ -101,6 +101,14 @@ export function MenuCuenta() {
             >
               Mis direcciones
             </Link>
+            <Link
+              href="/cuenta/puntos"
+              role="menuitem"
+              onClick={() => setAbierto(false)}
+              className="block rounded-xl px-3 py-2 text-sm text-texto hover:bg-fondo"
+            >
+              Mis puntos
+            </Link>
             {esVendedor && (
               <Link
                 href="/vendedor"

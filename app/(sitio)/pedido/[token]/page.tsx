@@ -279,6 +279,12 @@ async function Detalle({ params, searchParams }: Props) {
                             <span>−{formatearPrecio(p.descuentoCentavos)}</span>
                         </div>
                     )}
+                    {p.puntosUsados > 0 && (
+                        <div className="flex justify-between text-green-700">
+                            <span>Puntos usados ({p.puntosUsados})</span>
+                            <span>−{formatearPrecio(p.puntosUsados * 100)}</span>
+                        </div>
+                    )}
                     <div className="flex justify-between text-base font-semibold text-texto"><span>Total</span><span>{formatearPrecio(p.totalCentavos)}</span></div>
                 </div>
             </section>

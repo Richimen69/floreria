@@ -10,6 +10,10 @@ import { ESTADOS_PAGO, ESTADOS_TRABAJO, METODOS_PAGO, whatsappMexico } from '@/l
 import { requireAdmin } from '@/lib/permisos'
 import { formatearPrecio } from '@/lib/utils'
 import { obtenerClienteAdmin, obtenerInvitadoAdmin } from '@/server/consultas/clientes/clientes'
+import { AjustePuntos } from '@/components/admin/clientes/AjustePuntos'
+import { TIPOS_MOVIMIENTO } from '@/lib/puntos'
+import { mostrarTelefono } from '@/lib/telefonos'
+import { movimientosDe, saldoPuntos } from '@/server/puntos'
 
 // /admin/clientes/<id> para clientes con cuenta; /admin/clientes/invitado?correo=… para invitados
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ correo?: string }> }
@@ -52,6 +56,9 @@ async function Contenido({ params, searchParams }: Props) {
     c = await obtenerClienteAdmin(id)
   }
   if (!c) notFound()
+
+  // Cashback (solo clientes con cuenta). El saldo primero: de paso registra los vencidos
+  const puntos = c.invitado ? null : { saldo: await saldoPuntos(c.id), movimientos: await movimientosDe(c.id, 15) }
 
   const whatsapp = whatsappMexico(c.telefono, `Hola ${c.nombre}, te escribimos de la florería.`)
 
@@ -121,7 +128,7 @@ async function Contenido({ params, searchParams }: Props) {
                 <p>
                   <a href={`mailto:${c.email}`} className="text-primario hover:underline">{c.email}</a>
                 </p>
-                <p>{c.telefono ?? <span className="text-texto-suave">Sin celular registrado</span>}</p>
+                <p>{c.telefono ? mostrarTelefono(c.telefono) : <span className="text-texto-suave">Sin celular registrado</span>}</p>
               </div>
               {whatsapp && (
                 <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex items-center rounded-full bg-[#25d366] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90">
@@ -134,6 +141,31 @@ async function Contenido({ params, searchParams }: Props) {
                 </p>
               )}
             </Seccion>
+
+            {/* Puntos (cashback) */}
+            {puntos && (
+              <Seccion titulo="Puntos">
+                <p className="text-2xl font-semibold tabular-nums text-texto">
+                  {puntos.saldo} <span className="text-sm font-normal text-texto-suave">puntos disponibles</span>
+                </p>
+                {puntos.movimientos.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {puntos.movimientos.map((m) => (
+                      <li key={m.id} className="flex items-start justify-between gap-3 text-xs">
+                        <span className="min-w-0 text-texto-suave">
+                          {TIPOS_MOVIMIENTO[m.tipo] ?? m.tipo} · {formatoFecha.format(m.creadoEn)}
+                          {m.nota && <span className="block truncate">{m.nota}</span>}
+                        </span>
+                        <span className={`shrink-0 font-semibold tabular-nums ${m.puntos > 0 ? 'text-green-700' : 'text-texto-suave'}`}>
+                          {m.puntos > 0 ? `+${m.puntos}` : m.puntos}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <AjustePuntos usuarioId={c.id} />
+              </Seccion>
+            )}
 
             {/* Códigos usados */}
             {c.codigos.length > 0 && (

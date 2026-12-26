@@ -97,6 +97,13 @@ export const esquemaAjustes = z.object({
   instagramUrl: urlOpcional,
   tiktokUrl: urlOpcional,
 
+  // Cashback
+  cashbackActivo: z.string().optional().transform((v) => v === 'on'),
+  cashbackPorcentaje: z.coerce.number().int('Solo números enteros').min(1, 'Mínimo 1%').max(50, 'Máximo 50%'),
+  puntosUsoMaxPorcentaje: z.coerce.number().int('Solo números enteros').min(1, 'Mínimo 1%').max(100, 'Máximo 100%'),
+  puntosMinimo: z.coerce.number().int('Solo números enteros').min(0, 'No puede ser negativo').max(10000, 'Máximo 10,000'),
+  puntosVigenciaMeses: z.coerce.number().int('Solo números enteros').min(1, 'Mínimo 1 mes').max(60, 'Máximo 60 meses'),
+
 })
   .superRefine((d, ctx) => {
     // Sin número de WhatsApp no hay con quién acordar el pago

@@ -22,6 +22,8 @@ import { vencerPedidosExpirados } from '@/server/vencimientos'
 import { guardarDatosFiscales, prepararFactura } from '@/server/facturacion'
 import { codigoDeVendedor } from '@/server/consultas/ventas/vendedor'
 import { verificarTurnstile } from '@/server/turnstile'
+import { maximoUsable, puntosPorGanar, reglasDe } from '@/lib/puntos'
+import { ErrorPuntos, saldoEnTx, usarPuntos } from '@/server/puntos'
 import { z } from 'zod'
 
 export type ResultadoPedido =
@@ -69,6 +71,9 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
   }
   const usuarioId = sesion?.user.id ?? null
 
+  // Puntos que el cliente quiere usar (solo con cuenta, para sí mismo y con el cashback activo)
+  const puntosPedidos = Math.max(0, Math.floor(Number(formData.get('puntosUsar') ?? 0)) || 0)
+
   // Pedido de un vendedor para su cliente: va a nombre del cliente y siempre con el código del vendedor
   let cliente: { nombre: string; telefono: string; email: string | null } | null = null
   if (sesion && formData.get('paraCliente') === 'on') {
@@ -78,6 +83,13 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
     if (!r.success) return { ok: false, mensaje: 'Revisa los datos de tu cliente', errores: z.flattenError(r.error).fieldErrors }
     cliente = { nombre: r.data.clienteNombre, telefono: r.data.clienteTelefono, email: r.data.clienteEmail }
     datos.codigo = codigoVendedor.codigo
+  }
+
+  const reglas = reglasDe(ajustes)
+  // Los pedidos de un vendedor para su cliente y los de invitados no usan ni generan puntos
+  const conPuntos = Boolean(sesion) && !cliente && reglas.activo
+  if (puntosPedidos > 0 && !conPuntos) {
+    return { ok: false, mensaje: 'En este pedido no se pueden usar puntos.', errores: { puntosUsar: ['No disponible'] } }
   }
 
   const metodoActivo =
@@ -182,7 +194,17 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
         codigoAplicado = r
       }
       const descuento = codigoAplicado?.descuentoCentavos ?? 0
-      const totalPedido = subtotal - descuento + envio
+      // Puntos: se revisa el saldo aquí, con candado, para que dos compras no gasten los mismos
+      let puntosUsados = 0
+      if (puntosPedidos > 0 && usuarioId) {
+        const saldo = await saldoEnTx(tx, usuarioId)
+        const maximo = maximoUsable(reglas, saldo, subtotal - descuento + envio)
+        if (puntosPedidos > maximo) {
+          throw new ErrorPuntos(maximo > 0 ? `Puedes usar hasta ${maximo} puntos en este pedido.` : 'Por ahora no puedes usar puntos en este pedido.')
+        }
+        puntosUsados = puntosPedidos
+      }
+      const totalPedido = subtotal - descuento + envio - puntosUsados * 100
 
       const descontoExistencias = await descontarExistencias(
         tx,
@@ -228,6 +250,8 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
           codigoId: codigoAplicado?.id ?? null,
           codigoTexto: codigoAplicado?.texto ?? null,
           comisionCentavos: codigoAplicado?.comisionCentavos ?? 0,
+          puntosUsados,
+          puntosPorGanar: conPuntos ? puntosPorGanar(reglas, subtotal, descuento, puntosUsados) : 0,
           metodoPago: datos.metodoPago,
           pagoVenceEn,
           versionPrivacidad: version('aviso-de-privacidad'),
@@ -264,6 +288,7 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
       )
 
       await tx.insert(pedidoEventos).values({ pedidoId: pedido.id, tipo: 'creado', a: 'nuevo', usuarioId, nota: invitado ? 'Compra como invitado' : null })
+      if (puntosUsados > 0 && usuarioId) await usarPuntos(tx, usuarioId, puntosUsados, pedido.id, `Pedido ${pedido.folio}`)
       // El invitado no tiene cuenta: no se guarda nada para la próxima compra.
       // El celular y los datos fiscales del cliente no se guardan en la cuenta del vendedor
       if (sesion) {
@@ -314,6 +339,9 @@ export async function crearPedido(formData: FormData): Promise<ResultadoPedido> 
       return { ok: false, mensaje: `Ya no hay existencias suficientes de “${error.message}”.`, volverAlCarrito: true }
     }
     // ← CORREGIDO: el código dejó de ser válido entre que se aplicó y se confirmó
+    if (error instanceof ErrorPuntos) {
+      return { ok: false, mensaje: error.message, errores: { puntosUsar: [error.message] } }
+    }
     if (error instanceof ErrorCodigo) {
       return { ok: false, mensaje: `No pudimos aplicar el código: ${error.message}`, errores: { codigo: [error.message] } }
     }

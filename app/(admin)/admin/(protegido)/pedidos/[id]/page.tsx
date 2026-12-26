@@ -244,6 +244,12 @@ async function Contenido({ params }: Props) {
                                     <span>−{formatearPrecio(p.descuentoCentavos)}</span>
                                 </div>
                             )}
+                            {p.puntosUsados > 0 && (
+                                <div className="flex justify-between text-green-700">
+                                    <span>Puntos usados ({p.puntosUsados})</span>
+                                    <span>−{formatearPrecio(p.puntosUsados * 100)}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-base font-semibold text-texto"><span>Total</span><span>{formatearPrecio(p.totalCentavos)}</span></div>
                         </div>
                     </Seccion>
@@ -372,6 +378,18 @@ async function Contenido({ params }: Props) {
                             <p className="text-xs text-texto-suave">
                                 Código <span className="font-mono font-semibold text-texto">{p.codigoTexto}</span>
                                 {p.comisionCentavos > 0 && <> · comisión de {formatearPrecio(p.comisionCentavos)}</>}
+                            </p>
+                        )}
+                        {p.puntosPorGanar > 0 && (
+                            <p className="text-xs text-texto-suave">
+                                Cashback: <strong className="text-texto">{p.puntosPorGanar} puntos</strong>{' '}
+                                {p.puntosAcreditadosEn ? `acreditados el ${formatoFechaHora.format(p.puntosAcreditadosEn)}` : 'se acreditan al entregar'}
+                            </p>
+                        )}
+                        {p.puntosUsados > 0 && (
+                            <p className="text-xs text-texto-suave">
+                                Usó <strong className="text-texto">{p.puntosUsados} puntos</strong>
+                                {p.puntosDevueltosEn && ` · devueltos el ${formatoFechaHora.format(p.puntosDevueltosEn)}`}
                             </p>
                         )}
                         <BotonWhatsapp

@@ -96,9 +96,9 @@ export function Sidebar({ nombre, logoUrl, usuario, sitioUrl }: Props) {
 
   async function cerrarSesion() {
     await authClient.signOut()
-    router.replace('/admin/login')
-    router.refresh()
+    window.location.replace('/admin/login')
   }
+
 
   return (
     <>

@@ -19,53 +19,77 @@ export type DatosHoja = {
   qrEntrega: string
 }
 
-const s = StyleSheet.create({
-  pagina: { padding: 28, fontSize: 9, fontFamily: 'Helvetica', color: '#111' },
-  arriba: { flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: '#555', marginBottom: 6 },
-  checklist: { borderWidth: 1, borderColor: '#111', padding: 8, marginBottom: 10 },
-  checklistTitulo: { fontFamily: 'Helvetica-Bold', fontSize: 11, textAlign: 'center', marginBottom: 6 },
-  checkFila: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
-  casilla: { width: 9, height: 9, borderWidth: 1, borderColor: '#111', marginRight: 6 },
-  checkTexto: { fontSize: 7.5, textTransform: 'uppercase' },
-  titulo: { fontFamily: 'Helvetica-Bold', fontSize: 12, textAlign: 'center', marginVertical: 6 },
-  encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 6 },
-  negrita: { fontFamily: 'Helvetica-Bold' },
-  textBase: { fontSize: 12 },
-  aviso: { fontSize: 12, color: '#ff0000', marginTop: 2 }, // Added style for the aviso text
-  folio: { fontFamily: 'Helvetica-Bold', fontSize: 17, textAlign: 'right' },
-  horario: { fontFamily: 'Helvetica-Bold', fontSize: 17, color: '#ff0000', textAlign: 'right' },
-  caja: { borderWidth: 1, borderColor: '#999', marginBottom: 8 },
-  fila: { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#ccc' },
-  celda: { flex: 1, padding: 6 },
-  celdaBorde: { flex: 1, padding: 6, borderLeftWidth: 1, borderColor: '#ccc' },
-  etiqueta: { fontSize: 7, color: '#555', textTransform: 'uppercase', marginBottom: 2 },
-  qrCaja: { width: 92, padding: 6, borderLeftWidth: 1, borderColor: '#ccc', alignItems: 'center' },
-  qr: { width: 76, height: 76 },
-  qrTexto: { fontSize: 6.5, textAlign: 'center', color: '#555', marginTop: 2 },
-  mensaje: { fontSize: 10, fontFamily: 'Helvetica-Oblique', marginTop: 2 },
-  tabla: { borderWidth: 1, borderColor: '#999', marginBottom: 16 },
-  tablaEncabezado: { flexDirection: 'row', backgroundColor: '#eee', borderBottomWidth: 1, borderColor: '#999' },
-  colCantidad: { width: 60, padding: 6, textAlign: 'center' },
-  colFoto: { width: 80, padding: 6 },
-  colDescripcion: { flex: 1, padding: 6 },
-  foto: { width: 74, height: 74, objectFit: 'cover' },
-  ficha: { marginTop: 5, padding: 5, backgroundColor: '#f4f4f4', borderRadius: 3 },
-  firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
-  firma: { width: '45%', borderTopWidth: 1, borderColor: '#111', paddingTop: 4, fontSize: 8, textAlign: 'center' },
-  repartidor: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#111', padding: 8, marginTop: 16 },
-  repartidorQr: { width: 84, height: 84, marginRight: 10 },
-})
+type Nivel = 'normal' | 'compacto' | 'minimo' | 'micro'
+
+// Qué tan cargado viene el pedido, para que siempre quepa en una hoja
+function nivelDe(d: DatosHoja): Nivel {
+  const lineasFicha = d.productos.reduce((s, p) => s + (p.ficha ? p.ficha.split('\n').length + Math.floor(p.ficha.length / 90) : 0), 0)
+  const extra = (d.tarjeta.mensaje && d.tarjeta.mensaje.length > 120 ? 0.5 : 0) + (d.notas && d.notas.length > 80 ? 0.5 : 0)
+  const carga = d.productos.length + lineasFicha / 5 + extra
+  if (carga <= 2.5) return 'normal'
+  if (carga <= 4.5) return 'compacto'
+  if (carga <= 8) return 'minimo'
+  return 'micro'
+}
+
+// Estilos según el nivel. La letra nunca baja de 7 pt (las etiquetas, de 6)
+function estilos(nivel: Nivel) {
+  const k = nivel === 'normal' ? 1 : nivel === 'compacto' ? 0.85 : nivel === 'minimo' ? 0.75 : 0.62
+  const t = (n: number, min = 7) => Math.max(min, Math.round(n * k * 10) / 10) // tamaño de letra
+  const e = (n: number) => Math.round(n * k) // espacios
+  const foto = nivel === 'normal' ? 74 : nivel === 'compacto' ? 52 : nivel === 'minimo' ? 40 : 32
+  const qr = nivel === 'normal' ? 76 : nivel === 'micro' ? 50 : 60
+
+  return {
+    foto,
+    dosColumnas: nivel === 'minimo' || nivel === 'micro',
+    s: StyleSheet.create({
+      pagina: { padding: e(28), fontSize: t(9), fontFamily: 'Helvetica', color: '#111' },
+      arriba: { flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: '#555', marginBottom: e(6) },
+      checklist: { borderWidth: 1, borderColor: '#111', padding: e(8), marginBottom: e(10) },
+      checklistTitulo: { fontFamily: 'Helvetica-Bold', fontSize: t(11), textAlign: 'center', marginBottom: e(6) },
+      checkFila: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
+      casilla: { width: 9, height: 9, borderWidth: 1, borderColor: '#111', marginRight: 6 },
+      checkTexto: { fontSize: t(7.5), textTransform: 'uppercase' },
+      titulo: { fontFamily: 'Helvetica-Bold', fontSize: t(12), textAlign: 'center', marginVertical: e(6) },
+      encabezado: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: e(6) },
+      negrita: { fontFamily: 'Helvetica-Bold' },
+      textBase: { fontSize: t(12) },
+      aviso: { fontSize: t(12), color: '#ff0000', marginTop: 2 },
+      folio: { fontFamily: 'Helvetica-Bold', fontSize: t(17), textAlign: 'right' },
+      horario: { fontFamily: 'Helvetica-Bold', fontSize: t(17), color: '#ff0000', textAlign: 'right' },
+      caja: { borderWidth: 1, borderColor: '#999', marginBottom: e(8) },
+      fila: { flexDirection: 'row', borderBottomWidth: 1, borderColor: '#ccc' },
+      celda: { flex: 1, padding: e(6) },
+      celdaBorde: { flex: 1, padding: e(6), borderLeftWidth: 1, borderColor: '#ccc' },
+      etiqueta: { fontSize: t(7, 6), color: '#555', textTransform: 'uppercase', marginBottom: 2 },
+      qrCaja: { width: qr + 16, padding: e(6), borderLeftWidth: 1, borderColor: '#ccc', alignItems: 'center' },
+      qr: { width: qr, height: qr },
+      qrTexto: { fontSize: 6.5, textAlign: 'center', color: '#555', marginTop: 2 },
+      mensaje: { fontSize: t(10), fontFamily: 'Helvetica-Oblique', marginTop: 2 },
+      tabla: { borderWidth: 1, borderColor: '#999', marginBottom: e(16) },
+      tablaEncabezado: { flexDirection: 'row', backgroundColor: '#eee', borderBottomWidth: 1, borderColor: '#999' },
+      colCantidad: { width: nivel === 'minimo' || nivel === 'micro' ? 30 : e(60), padding: e(6), textAlign: 'center' },
+      colFoto: { width: foto + 6, padding: 3 },
+      colDescripcion: { flex: 1, padding: e(6) },
+      foto: { width: foto, height: foto, objectFit: 'cover' },
+      ficha: { marginTop: e(5), padding: e(5), backgroundColor: '#f4f4f4', borderRadius: 3 },
+      firmas: { flexDirection: 'row', justifyContent: 'space-between', marginTop: e(24) },
+      firma: { width: '45%', borderTopWidth: 1, borderColor: '#111', paddingTop: 4, fontSize: 8, textAlign: 'center' },
+      repartidor: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#111', padding: e(8), marginTop: e(16) },
+      repartidorQr: { width: e(84), height: e(84), marginRight: 10 },
+      cantidad: { fontSize: t(14), fontFamily: 'Helvetica-Bold' },
+      nombreProducto: { fontSize: t(10) },
+      fichaTexto: { fontSize: t(8.5), lineHeight: nivel === 'micro' ? 1.15 : 1.3 },
+      cajaTexto: { padding: e(6) },
+    }),
+  }
+}
 
 export function HojaEntrega({ d }: { d: DatosHoja }) {
+  const { s, dosColumnas } = estilos(nivelDe(d))
   const checklist = [
-    'Arreglo completo y en perfectas condiciones',
-    'Complementos completos y correctos (globos, chocolates, peluches, vino, etc.)',
-    'Tarjeta con el mensaje correcto y que coincide con el número de pedido',
-    'Fecha y horario de entrega correctos',
-    'Domicilio completo verificado',
-    'Solicitar nombre, firma y parentesco de quien recibe',
-    `Si no hay quien reciba o el destinatario no contesta, llamar a la florería: ${d.floreria.telefonos}`,
-    `Al entregar, reportarlo a la florería por llamada o WhatsApp: ${d.floreria.telefonos}`,
+    'Verificar pedido y datos de entrega; solicitar nombre, firma y parentesco de quien recibe; reportar entrega o incidencias.',
   ]
 
   return (
@@ -89,7 +113,7 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
       <Text style={s.titulo}>INFORMACIÓN DE ENTREGA</Text>
 
       <View style={s.encabezado}>
-        <Text style={{ fontSize: 11 }}>
+        <Text style={s.textBase}>
           <Text style={s.negrita}>Fecha de entrega: </Text>
           {d.fechaTexto}
         </Text>
@@ -115,7 +139,7 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
           <View style={s.celda}>
             <Text style={s.etiqueta}>Domicilio</Text>
             {d.lugar && <Text style={[s.negrita, s.textBase]}>{d.lugar}</Text>}
-            {d.direccion.map((linea) => <Text key={linea} style={ s.textBase }>{linea}</Text>)}
+            {d.direccion.map((linea) => <Text key={linea} style={s.textBase}>{linea}</Text>)}
             {d.zona && <Text style={{ color: '#555', marginTop: 2 }}>Zona: {d.zona}</Text>}
           </View>
           <View style={s.celdaBorde}>
@@ -132,7 +156,7 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
       </View>
 
       {/* Tarjeta */}
-      <View style={[s.caja, { padding: 6 }]}>
+      <View style={[s.caja, s.cajaTexto]}>
         <Text style={s.etiqueta}>Mensaje de la tarjeta</Text>
         {d.tarjeta.enBlanco ? (
           <Text style={s.negrita}>TARJETA EN BLANCO</Text>
@@ -148,35 +172,56 @@ export function HojaEntrega({ d }: { d: DatosHoja }) {
       </View>
 
       {d.notas && (
-        <View style={[s.caja, { padding: 6 }]}>
+        <View style={[s.caja, s.cajaTexto]}>
           <Text style={s.etiqueta}>Comentarios del cliente</Text>
           <Text>{d.notas}</Text>
         </View>
       )}
 
-      {/* Productos, sin precios */}
+      {/* Productos, sin precios. Con muchos productos van en dos columnas */}
       <View style={s.tabla}>
         <View style={s.tablaEncabezado}>
-          <Text style={[s.colCantidad, s.negrita]}>Cantidad</Text>
+          <Text style={[s.colCantidad, s.negrita]}>Cant.</Text>
           <Text style={[s.colFoto, s.negrita]}>Foto</Text>
           <Text style={[s.colDescripcion, s.negrita]}>Descripción</Text>
+          {dosColumnas && (
+            <>
+              <Text style={[s.colCantidad, s.negrita, { borderLeftWidth: 1, borderColor: '#999' }]}>Cant.</Text>
+              <Text style={[s.colFoto, s.negrita]}>Foto</Text>
+              <Text style={[s.colDescripcion, s.negrita]}>Descripción</Text>
+            </>
+          )}
         </View>
-        {d.productos.map((p, i) => (
-          <View key={i} style={[{ flexDirection: 'row', alignItems: 'center' }, i > 0 ? { borderTopWidth: 1, borderColor: '#ccc' } : {}]}>
-            <Text style={[s.colCantidad, { fontSize: 14, fontFamily: 'Helvetica-Bold' }]}>{p.cantidad}</Text>
-            <View style={s.colFoto}>{p.imagen && <Image src={p.imagen} style={s.foto} />}</View>
-            <View style={s.colDescripcion}>
-              <Text style={{ fontSize: 10 }}>{p.nombre}</Text>
-              {p.diseno && <Text style={{ fontSize: 10, fontFamily: 'Helvetica-Bold', marginTop: 2 }}>Diseño: {p.diseno}</Text>}
-              {p.ficha && (
-                <View style={s.ficha}>
-                  <Text style={s.etiqueta}>Ficha técnica</Text>
-                  <Text style={{ fontSize: 8.5, lineHeight: 1.35 }}>{p.ficha}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {d.productos.map((p, i) => {
+            const bordeArriba = dosColumnas ? i > 1 : i > 0
+            const bordeIzquierdo = dosColumnas && i % 2 === 1
+            return (
+              <View
+                key={i}
+                wrap={false}
+                style={[
+                  { flexDirection: 'row', alignItems: 'center', width: dosColumnas ? '50%' : '100%' },
+                  bordeArriba ? { borderTopWidth: 1, borderColor: '#ccc' } : {},
+                  bordeIzquierdo ? { borderLeftWidth: 1, borderColor: '#999' } : {},
+                ]}
+              >
+                <Text style={[s.colCantidad, s.cantidad]}>{p.cantidad}</Text>
+                <View style={s.colFoto}>{p.imagen && <Image src={p.imagen} style={s.foto} />}</View>
+                <View style={s.colDescripcion}>
+                  <Text style={s.nombreProducto}>{p.nombre}</Text>
+                  {p.diseno && <Text style={[s.nombreProducto, s.negrita, { marginTop: 2 }]}>Diseño: {p.diseno}</Text>}
+                  {p.ficha && (
+                    <View style={s.ficha}>
+                      <Text style={s.etiqueta}>Ficha técnica</Text>
+                      <Text style={s.fichaTexto}>{p.ficha}</Text>
+                    </View>
+                  )}
                 </View>
-              )}
-            </View>
-          </View>
-        ))}
+              </View>
+            )
+          })}
+        </View>
       </View>
 
       <View style={s.repartidor} wrap={false}>

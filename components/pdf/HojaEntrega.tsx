@@ -21,28 +21,81 @@ export type DatosHoja = {
 
 type Nivel = 'normal' | 'compacto' | 'minimo' | 'micro'
 
-// Qué tan cargado viene el pedido, para que siempre quepa en una hoja
+const NIVELES: Nivel[] = ['normal', 'compacto', 'minimo', 'micro']
+
+// Parámetros de cada nivel: escala de letra y espacios, tamaño de foto y QR, columnas de productos
+function parametros(nivel: Nivel) {
+  const k = nivel === 'normal' ? 1 : nivel === 'compacto' ? 0.85 : nivel === 'minimo' ? 0.75 : 0.62
+  return {
+    k,
+    t: (n: number, min = 7) => Math.max(min, Math.round(n * k * 10) / 10), // tamaño de letra
+    e: (n: number) => Math.round(n * k), // espacios
+    foto: nivel === 'normal' ? 74 : nivel === 'compacto' ? 52 : nivel === 'minimo' ? 40 : 32,
+    qr: nivel === 'normal' ? 76 : nivel === 'micro' ? 50 : 60,
+    dosColumnas: nivel === 'minimo' || nivel === 'micro',
+    colCantidad: nivel === 'minimo' || nivel === 'micro' ? 30 : Math.round(60 * k),
+    interlineaFicha: nivel === 'micro' ? 1.15 : 1.3,
+  }
+}
+
+// Renglones que ocupa un texto en un ancho dado (Helvetica: ~0.55 del tamaño por letra)
+function renglones(texto: string | null | undefined, anchoPt: number, letra: number) {
+  if (!texto) return 0
+  const porRenglon = Math.max(8, Math.floor(anchoPt / (letra * 0.55)))
+  return texto.split('\n').reduce((s, l) => s + Math.max(1, Math.ceil(l.length / porRenglon)), 0)
+}
+
+// Altura aproximada de la hoja con un nivel, en puntos
+function alturaEstimada(d: DatosHoja, nivel: Nivel) {
+  const p = parametros(nivel)
+  const { t, e } = p
+  const ancho = 612 - 2 * e(28) // carta: 612 pt de ancho
+  const r = (letra: number) => letra * 1.25 // alto de un renglón
+
+  let alto = 10 + e(6) // arriba
+  alto += 2 * e(8) + r(t(11)) + e(6) + r(t(7.5)) * renglones('X'.repeat(130), ancho - 20, t(7.5)) + e(10) // checklist
+  alto += r(t(12)) + 2 * e(6) // título
+  alto += 2 * r(t(17)) + e(6) // fecha, folio y horario
+  // Quién recibe y dónde
+  const anchoDomicilio = (ancho - (d.qr ? p.qr + 16 : 0)) / 2 - 2 * e(6)
+  const lineasDomicilio = renglones(d.lugar, anchoDomicilio, t(12)) + d.direccion.reduce((s, l) => s + renglones(l, anchoDomicilio, t(12)), 0)
+  alto += 2 * e(6) + r(t(7)) + r(t(12)) // fila de recibe / teléfono
+  alto += Math.max(d.qr ? p.qr + 22 : 0, 2 * e(6) + r(t(7)) + lineasDomicilio * r(t(12)) + (d.zona ? r(t(9)) : 0)) + e(8)
+  // Tarjeta
+  const tarjeta = d.tarjeta.enBlanco || !d.tarjeta.mensaje ? 1 : renglones(d.tarjeta.mensaje, ancho - 2 * e(6), t(10)) + 2
+  alto += 2 * e(6) + r(t(7)) + tarjeta * r(t(10)) + e(8)
+  // Comentarios
+  if (d.notas) alto += 2 * e(6) + r(t(7)) + renglones(d.notas, ancho - 2 * e(6), t(9)) * r(t(9)) + e(8)
+  // Productos
+  const anchoDescripcion = (p.dosColumnas ? ancho / 2 : ancho) - p.colCantidad - (p.foto + 6) - 2 * e(6)
+  const filas = d.productos.map((x) => {
+    const texto =
+      2 * e(6) +
+      (renglones(x.nombre, anchoDescripcion, t(10)) + (x.diseno ? 1 : 0)) * r(t(10)) +
+      (x.ficha ? 2 * e(5) + e(5) + r(t(7)) + renglones(x.ficha, anchoDescripcion - 2 * e(5), t(8.5)) * t(8.5) * p.interlineaFicha : 0)
+    return Math.max(p.foto + 6, texto)
+  })
+  let altoProductos = 0
+  if (p.dosColumnas) for (let i = 0; i < filas.length; i += 2) altoProductos += Math.max(filas[i], filas[i + 1] ?? 0)
+  else altoProductos = filas.reduce((s, h) => s + h, 0)
+  alto += r(t(9)) + 2 * e(6) + altoProductos + e(16)
+  // Repartidor y firmas
+  alto += e(16) + e(84) + 2 * e(8) + e(24) + 24
+  return alto
+}
+
+// El nivel más grande que cabe en una hoja carta (792 pt de alto)
 function nivelDe(d: DatosHoja): Nivel {
-  const lineasFicha = d.productos.reduce((s, p) => s + (p.ficha ? p.ficha.split('\n').length + Math.floor(p.ficha.length / 90) : 0), 0)
-  const extra = (d.tarjeta.mensaje && d.tarjeta.mensaje.length > 120 ? 0.5 : 0) + (d.notas && d.notas.length > 80 ? 0.5 : 0)
-  const carga = d.productos.length + lineasFicha / 5 + extra
-  if (carga <= 2.5) return 'normal'
-  if (carga <= 4.5) return 'compacto'
-  if (carga <= 8) return 'minimo'
-  return 'micro'
+  return NIVELES.find((n) => alturaEstimada(d, n) <= 0.99 * (792 - 2 * parametros(n).e(28))) ?? 'micro'
 }
 
 // Estilos según el nivel. La letra nunca baja de 7 pt (las etiquetas, de 6)
 function estilos(nivel: Nivel) {
-  const k = nivel === 'normal' ? 1 : nivel === 'compacto' ? 0.85 : nivel === 'minimo' ? 0.75 : 0.62
-  const t = (n: number, min = 7) => Math.max(min, Math.round(n * k * 10) / 10) // tamaño de letra
-  const e = (n: number) => Math.round(n * k) // espacios
-  const foto = nivel === 'normal' ? 74 : nivel === 'compacto' ? 52 : nivel === 'minimo' ? 40 : 32
-  const qr = nivel === 'normal' ? 76 : nivel === 'micro' ? 50 : 60
+  const { t, e, foto, qr, dosColumnas, colCantidad, interlineaFicha } = parametros(nivel)
 
   return {
     foto,
-    dosColumnas: nivel === 'minimo' || nivel === 'micro',
+    dosColumnas,
     s: StyleSheet.create({
       pagina: { padding: e(28), fontSize: t(9), fontFamily: 'Helvetica', color: '#111' },
       arriba: { flexDirection: 'row', justifyContent: 'space-between', fontSize: 7, color: '#555', marginBottom: e(6) },
@@ -69,7 +122,7 @@ function estilos(nivel: Nivel) {
       mensaje: { fontSize: t(10), fontFamily: 'Helvetica-Oblique', marginTop: 2 },
       tabla: { borderWidth: 1, borderColor: '#999', marginBottom: e(16) },
       tablaEncabezado: { flexDirection: 'row', backgroundColor: '#eee', borderBottomWidth: 1, borderColor: '#999' },
-      colCantidad: { width: nivel === 'minimo' || nivel === 'micro' ? 30 : e(60), padding: e(6), textAlign: 'center' },
+      colCantidad: { width: colCantidad, padding: e(6), textAlign: 'center' },
       colFoto: { width: foto + 6, padding: 3 },
       colDescripcion: { flex: 1, padding: e(6) },
       foto: { width: foto, height: foto, objectFit: 'cover' },
@@ -80,14 +133,15 @@ function estilos(nivel: Nivel) {
       repartidorQr: { width: e(84), height: e(84), marginRight: 10 },
       cantidad: { fontSize: t(14), fontFamily: 'Helvetica-Bold' },
       nombreProducto: { fontSize: t(10) },
-      fichaTexto: { fontSize: t(8.5), lineHeight: nivel === 'micro' ? 1.15 : 1.3 },
+      fichaTexto: { fontSize: t(8.5), lineHeight: interlineaFicha },
       cajaTexto: { padding: e(6) },
     }),
   }
 }
 
 export function HojaEntrega({ d }: { d: DatosHoja }) {
-  const { s, dosColumnas } = estilos(nivelDe(d))
+  const nivel = nivelDe(d)
+  const { s, dosColumnas } = estilos(nivel)
   const checklist = [
     'Verificar pedido y datos de entrega; solicitar nombre, firma y parentesco de quien recibe; reportar entrega o incidencias.',
   ]

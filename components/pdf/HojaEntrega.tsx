@@ -84,9 +84,13 @@ function alturaEstimada(d: DatosHoja, nivel: Nivel) {
   return alto
 }
 
+// Tolerancia de cada nivel, medida con PDFs reales: con una columna la estimación sale un poco
+// por arriba de la altura real; con dos columnas queda casi exacta
+const TOLERANCIA: Record<Nivel, number> = { normal: 1.02, compacto: 1.02, minimo: 0.995, micro: 1 }
+
 // El nivel más grande que cabe en una hoja carta (792 pt de alto)
 function nivelDe(d: DatosHoja): Nivel {
-  return NIVELES.find((n) => alturaEstimada(d, n) <= 0.99 * (792 - 2 * parametros(n).e(28))) ?? 'micro'
+  return NIVELES.find((n) => alturaEstimada(d, n) <= TOLERANCIA[n] * (792 - 2 * parametros(n).e(28))) ?? 'micro'
 }
 
 // Estilos según el nivel. La letra nunca baja de 7 pt (las etiquetas, de 6)
@@ -139,7 +143,21 @@ function estilos(nivel: Nivel) {
   }
 }
 
-export function HojaEntrega({ d }: { d: DatosHoja }) {
+// Textos capturados en Windows traen "\r" en los saltos de línea: el PDF no sabe dibujarlo
+const sinRetorno = (t: string | null) => (t ? t.replace(/\r/g, '') : t)
+
+function limpiar(d: DatosHoja): DatosHoja {
+  return {
+    ...d,
+    referencias: sinRetorno(d.referencias),
+    notas: sinRetorno(d.notas),
+    tarjeta: { ...d.tarjeta, mensaje: sinRetorno(d.tarjeta.mensaje) },
+    productos: d.productos.map((p) => ({ ...p, ficha: sinRetorno(p.ficha) })),
+  }
+}
+
+export function HojaEntrega({ d: original }: { d: DatosHoja }) {
+  const d = limpiar(original)
   const nivel = nivelDe(d)
   const { s, dosColumnas } = estilos(nivel)
   const checklist = [
